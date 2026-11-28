@@ -374,6 +374,8 @@ if ( is_admin() ) {
 		if ( n4s_snippet_on( 'login' ) || n4s_snippet_on( 'logout' ) || n4s_snippet_on( 'link' ) || n4s_snippet_on( 'button' ) || n4s_snippet_on( 'menu' ) ) {
 			n4s_snippets_tab_import();
 		}
+		n4s_apps_autosave_script();
+		echo '<div class="n4s-auto" data-kind="snippet">';
 		n4s_apps_form_head( 'n4s_snippets_save', false, 'display:block' );
 		echo '<table class="widefat n4s-swtable" style="width:100%"><thead><tr><th style="width:90px">' . esc_html( n4s_t( 'Aktiv', 'Active' ) ) . '</th><th>Snippet</th></tr></thead><tbody>';
 		foreach ( $defs as $k => $d ) {
@@ -389,9 +391,9 @@ if ( is_admin() ) {
 			echo '</td></tr>';
 		}
 		echo '</tbody></table>';
-		echo '<p>';
+		echo '<p class="n4s-save">';
 		submit_button( n4s_t( 'Speichern', 'Save' ), 'primary', 'submit', false );
-		echo '</p></form>';
+		echo '</p></form></div>';
 		// Kopieren-Schaltflächen aller Snippets.
 		$js = <<<'N4SJS'
 document.addEventListener("click",function(e){var b=e.target.closest("[data-n4s-copy]");if(!b)return;e.preventDefault();var i=document.getElementById(b.getAttribute("data-n4s-copy"));if(!i)return;

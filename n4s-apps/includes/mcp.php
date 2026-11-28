@@ -496,6 +496,8 @@ if ( is_admin() ) {
 			}
 		}
 		echo '</div>';
+		n4s_apps_autosave_script();
+		echo '<div class="n4s-auto" data-kind="mcp">';
 		n4s_apps_form_head( 'n4s_mcp_save', false, 'display:block' );
 		echo '<h3>' . esc_html( n4s_t( 'Schreibzugriff', 'Write access' ) ) . '</h3>';
 		echo '<p class="description" style="max-width:900px">' . esc_html( n4s_t( 'Standard: aus. Schreibende Werkzeuge werden erst angeboten, wenn der Hauptschalter und die jeweilige Gruppe eingeschaltet sind. Jede Änderung meldet den Zustand davor und danach.', 'Default: off. Write tools are only offered when the main switch and the group are on. Each change reports the state before and after.' ) ) . '</p>';
@@ -512,8 +514,9 @@ if ( is_admin() ) {
 		}
 		echo '</div>';
 		echo '<p class="description" style="max-width:900px">' . esc_html( n4s_t( 'Nicht möglich, auch nicht mit Schreibzugriff: Code hochladen oder ändern, Apps löschen, Zugangsschlüssel, Plugin-Update.', 'Not possible, even with write access: uploading or changing code, deleting apps, access keys, plugin update.' ) ) . '</p>';
+		echo '<div class="n4s-save">';
 		submit_button( n4s_t( 'Speichern', 'Save' ), 'primary', 'submit', true );
-		echo '</form>';
+		echo '</div></form></div>';
 	}
 
 	/** Anleitung zur Einrichtung in Royal MCP. */

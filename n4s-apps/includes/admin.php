@@ -680,8 +680,8 @@ add_action(
 
 /* ----------------------------------------------------------------- Seite */
 
-function n4s_apps_form_head( $action, $multipart = false, $style = 'display:inline' ) {
-	echo '<form method="post"' . ( $multipart ? ' enctype="multipart/form-data"' : '' ) . ' action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="' . esc_attr( $style ) . '">';
+function n4s_apps_form_head( $action, $multipart = false, $style = 'display:inline', $attrs = '' ) {
+	echo '<form method="post"' . ( $multipart ? ' enctype="multipart/form-data"' : '' ) . ( $attrs ? ' ' . $attrs : '' ) . ' action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="' . esc_attr( $style ) . '">';
 	echo '<input type="hidden" name="action" value="' . esc_attr( $action ) . '">';
 	echo '<input type="hidden" name="_wpnonce" value="' . esc_attr( wp_create_nonce( $action ) ) . '">';
 }
@@ -876,6 +876,38 @@ add_action(
 			}
 			wp_send_json_success();
 		}
+		if ( 'snippet' === $kind && function_exists( 'n4s_snippets_defs' ) ) {
+			$defs = n4s_snippets_defs();
+			if ( ! isset( $defs[ $key ] ) ) {
+				wp_send_json_error( array( 'message' => 'unknown snippet' ), 400 );
+			}
+			$cur = get_option( 'n4s_snippets', array() );
+			$cur = is_array( $cur ) ? $cur : array();
+			$new = array();
+			foreach ( array_keys( $defs ) as $k ) {
+				$new[ $k ] = isset( $cur[ $k ] ) ? ( empty( $cur[ $k ] ) ? 0 : 1 ) : ( function_exists( 'n4s_snippet_on' ) && n4s_snippet_on( $k ) ? 1 : 0 );
+			}
+			$new[ $key ] = $on;
+			update_option( 'n4s_snippets', $new, false );
+			wp_send_json_success();
+		}
+		if ( 'mcp' === $kind && function_exists( 'n4s_mcp_groups' ) && function_exists( 'n4s_mcp_opt' ) ) {
+			$o      = n4s_mcp_opt();
+			$groups = array();
+			foreach ( array_keys( n4s_mcp_groups() ) as $g ) {
+				$groups[ $g ] = empty( $o['groups'][ $g ] ) ? 0 : 1;
+			}
+			$main = empty( $o['on'] ) ? 0 : 1;
+			if ( 'on' === $key ) {
+				$main = $on;
+			} elseif ( isset( $groups[ $key ] ) ) {
+				$groups[ $key ] = $on;
+			} else {
+				wp_send_json_error( array( 'message' => 'unknown switch' ), 400 );
+			}
+			update_option( 'n4s_mcp', array( 'on' => $main, 'groups' => $groups ), false );
+			wp_send_json_success();
+		}
 		wp_send_json_error( array( 'message' => 'bad request' ), 400 );
 	}
 );
@@ -898,11 +930,28 @@ function n4s_apps_autosave_script() {
 		. 'function toast(m,err,keep){var ms=err?9000:5000;if(keep){try{sessionStorage.setItem("n4sToast",JSON.stringify({m:m,err:!!err,until:Date.now()+ms}))}catch(x){}}else{show(m,err,ms)}}'
 		. 'try{var q=JSON.parse(sessionStorage.getItem("n4sToast")||"null");sessionStorage.removeItem("n4sToast");if(q&&q.until>Date.now())show(q.m,q.err,q.until-Date.now())}catch(x){}'
 		. 'document.addEventListener("input",function(e){var f=e.target.closest&&e.target.closest("form");if(f&&!e.target.closest(".n4s-auto"))dirty.add(f)});'
-		. 'document.addEventListener("change",function(e){var i=e.target;if(!i.matches||!i.matches(".n4s-auto input[type=checkbox]"))return;var box=i.closest(".n4s-auto"),kind="feature",key=i.name,m=/^on\[(.+)\]$/.exec(i.name);'
-		. 'if(m){kind="module";key=m[1]}else if(i.name.indexOf("mod_")===0){kind="module";key=i.name.slice(4)}'
+		. 'document.addEventListener("change",function(e){var i=e.target;if(!i.matches||!i.matches(".n4s-auto input[type=checkbox]"))return;var box=i.closest(".n4s-auto"),dk=box.getAttribute("data-kind"),kind="feature",key=i.name,m=/^on\[(.+)\]$/.exec(i.name),g=/^(?:groups|snip)\[(.+)\]$/.exec(i.name);'
+		. 'if(dk==="snippet"||dk==="mcp"){kind=dk;if(g)key=g[1]}else if(m){kind="module";key=m[1]}else if(i.name.indexOf("mod_")===0){kind="module";key=i.name.slice(4)}'
 		. 'var f=i.closest("form"),keep=f&&dirty.has(f)&&kind==="module",fd=new FormData();fd.append("action","n4s_toggle");fd.append("nonce",N);fd.append("kind",kind);fd.append("key",key);fd.append("on",i.checked?1:0);i.disabled=true;'
 		. 'fetch(U,{method:"POST",credentials:"same-origin",body:fd}).then(function(r){return r.json()}).then(function(j){if(!j||!j.success)throw 0;i.disabled=false;if(keep){toast(T.hint)}else{toast(T.saved,false,true);setTimeout(function(){location.reload()},250)}})'
 		. '.catch(function(){i.checked=!i.checked;i.disabled=false;toast(T.fail,true)})})})();</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Skript aus festen Texten, Werte per wp_json_encode.
+}
+
+/** Warnung bei ungespeicherten Änderungen und beim Verlassen der Seite. Formulare tragen das Attribut data-n4s-warn. */
+function n4s_apps_unsaved_script() {
+	static $done = false;
+	if ( $done ) {
+		return;
+	}
+	$done = true;
+	$msg  = n4s_t( 'Es gibt nicht gespeicherte Änderungen. Seite wirklich verlassen?', 'There are unsaved changes. Really leave this page?' );
+	$hint = n4s_t( 'Nicht gespeicherte Änderungen – bitte „Speichern“ wählen.', 'Unsaved changes – please click "Save".' );
+	echo '<style>.n4s-unsaved{display:none;position:sticky;top:40px;z-index:99990;margin:8px 0;padding:8px 12px;background:#fcf3cf;border:1px solid #dba617;border-left-width:4px;border-radius:3px;max-width:900px}.n4s-unsaved.on{display:block}</style>';
+	echo '<script>(function(){var M=' . wp_json_encode( $msg ) . ',H=' . wp_json_encode( $hint ) . ',d=false,b=null;'
+		. 'function mark(e){var f=e.target.closest&&e.target.closest("form[data-n4s-warn]");if(!f)return;d=true;if(!b){b=document.createElement("div");b.className="n4s-unsaved on";b.setAttribute("role","status");b.textContent=H;f.parentNode.insertBefore(b,f)}b.classList.add("on")}'
+		. 'document.addEventListener("input",mark);document.addEventListener("change",mark);'
+		. 'document.addEventListener("submit",function(e){if(e.target.matches&&e.target.matches("form[data-n4s-warn]"))d=false});'
+		. 'window.addEventListener("beforeunload",function(e){if(!d)return;e.preventDefault();e.returnValue=M;return M})})();</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Skript aus festen Texten, Werte per wp_json_encode.
 }
 
 /** Alle Funktionen: Schlüssel => [ Titel, Beschreibung ]. */
