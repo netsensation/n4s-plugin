@@ -375,9 +375,10 @@ function n4s_theme_bar_html( $which ) {
 			. 'var r=t&&(t.querySelector(".footer--row-inner")||t);if(r){f.style.setProperty("--n4s-bar-bg-auto",bg(r));f.style.setProperty("--n4s-bar-tx-auto",getComputedStyle(r).color)}}'
 			. 'pin(document.querySelector(".n4s-bar-header"),true);pin(document.querySelector(".n4s-bar-footer"),false)});'
 			. 'function pin(b,top){if(!b||!b.hasAttribute("data-n4s-sticky"))return;var s=document.createElement("div");s.className="n4s-bar-spacer";s.setAttribute("aria-hidden","true");b.parentNode.insertBefore(s,b);'
-			. 'var th=top?document.querySelector("header.header,#main-header,#masthead,header[role=banner],.elementor-location-header"):null,mine=false,raf=0;'
+			. 'var th=top?document.querySelector("header.header,#main-header,#masthead,header[role=banner],.elementor-location-header"):null,mine=[],raf=0;'
 			. 'function fit(){var ab=document.getElementById("wpadminbar"),abh=top&&ab&&getComputedStyle(ab).position==="fixed"?ab.offsetHeight:0;b.style.position="fixed";b.style.left="0";b.style.right="0";b.style.zIndex="99990";b.style[top?"top":"bottom"]=(top?abh:0)+"px";var h=b.offsetHeight;s.style.height=h+"px";'
-			. 'if(th){var p=getComputedStyle(th).position;if(p==="fixed"||p==="sticky"){th.style.setProperty("top",(abh+h)+"px","important");mine=true}else if(mine){th.style.removeProperty("top");mine=false}}}'
+			. 'if(th){var c=[th].concat([].slice.call(th.querySelectorAll("[class*=stuck],[class*=sticky],[class*=fixed],.header--row,.hfg-slot,.header-main")));'
+			. 'c.forEach(function(e){var p=getComputedStyle(e).position,i=mine.indexOf(e);if(p==="fixed"||p==="sticky"){var w=(abh+h)+"px";if(e.style.top!==w)e.style.setProperty("top",w,"important");if(i<0)mine.push(e)}else if(i>=0){e.style.removeProperty("top");mine.splice(i,1)}})}}'
 			. 'function go(){if(!raf)raf=requestAnimationFrame(function(){raf=0;fit()})}fit();window.addEventListener("resize",go);if(top&&th)window.addEventListener("scroll",go,{passive:true});window.addEventListener("load",fit)}</script>';
 	}
 	return $out . '<div class="n4s-bar ' . ( $hdr ? 'n4s-bar-header' : 'n4s-bar-footer' ) . '"' . ( $style ? ' style="' . esc_attr( $style ) . '"' : '' ) . ( $hdr ? '' : ' data-n4s-move' ) . ( ! empty( $o['sticky'] ) ? ' data-n4s-sticky="1"' : '' ) . '><div class="n4s-bar-inner" style="justify-content:' . $just[ $al ] . '">' . $menu . '</div></div>';
