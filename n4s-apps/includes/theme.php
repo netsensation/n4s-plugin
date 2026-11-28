@@ -34,7 +34,7 @@ function n4s_theme_color_fields() {
 function n4s_theme_defaults() {
 	return array(
 		'on'          => array( 'menus' => 0, 'items' => 0, 'loginout' => 0, 'newtab' => 0, 'adminbar' => 0, 'widget' => 0, 'above' => 0, 'abovefooter' => 0, 'page' => 0, 'schemes' => 0 ),
-		'above'       => array( 'align' => 'right', 'bg' => '', 'text' => '', 'sticky' => 1 ),
+		'above'       => array( 'align' => 'right', 'bg' => '', 'text' => '', 'sticky' => 1, 'pinhdr' => 1 ),
 		'abovefooter' => array( 'align' => 'right', 'bg' => '', 'text' => '', 'sticky' => 0 ),
 		'adminbar'    => array( 'parent' => 'site-name', 'hide' => array() ),
 		'menus'   => array(),
@@ -375,13 +375,19 @@ function n4s_theme_bar_html( $which ) {
 			. 'var r=t&&(t.querySelector(".footer--row-inner")||t);if(r){f.style.setProperty("--n4s-bar-bg-auto",bg(r));f.style.setProperty("--n4s-bar-tx-auto",getComputedStyle(r).color)}}'
 			. 'pin(document.querySelector(".n4s-bar-header"),true);pin(document.querySelector(".n4s-bar-footer"),false)});'
 			. 'function pin(b,top){if(!b||!b.hasAttribute("data-n4s-sticky"))return;var s=document.createElement("div");s.className="n4s-bar-spacer";s.setAttribute("aria-hidden","true");b.parentNode.insertBefore(s,b);'
-			. 'var th=top?document.querySelector("header.header,#main-header,#masthead,header[role=banner],.elementor-location-header"):null,mine=[],raf=0;'
+			. 'var th=top?document.querySelector("header.header,#main-header,#masthead,header[role=banner],.elementor-location-header"):null,mine=[],raf=0,ph=top&&th&&b.hasAttribute("data-n4s-pinhdr"),mode="",hs=null;'
+			. 'function cand(){return [].slice.call(th.querySelectorAll("[class*=stuck],[class*=sticky],[class*=fixed],.header--row,.hfg-slot,.header-main"))}'
 			. 'function fit(){var ab=document.getElementById("wpadminbar"),abh=top&&ab&&getComputedStyle(ab).position==="fixed"?ab.offsetHeight:0;b.style.position="fixed";b.style.left="0";b.style.right="0";b.style.zIndex="99990";b.style[top?"top":"bottom"]=(top?abh:0)+"px";var h=b.offsetHeight;s.style.height=h+"px";'
-			. 'if(th){var c=[th].concat([].slice.call(th.querySelectorAll("[class*=stuck],[class*=sticky],[class*=fixed],.header--row,.hfg-slot,.header-main")));'
-			. 'c.forEach(function(e){var p=getComputedStyle(e).position,i=mine.indexOf(e);if(p==="fixed"||p==="sticky"){var w=(abh+h)+"px";if(e.style.top!==w)e.style.setProperty("top",w,"important");if(i<0)mine.push(e)}else if(i>=0){e.style.removeProperty("top");mine.splice(i,1)}})}}'
+			. 'if(!th)return;var off=abh+h;'
+			. 'if(ph){if(!mode){var a=th.parentElement,fx=false;while(a&&a!==document.documentElement){var o=getComputedStyle(a);if(/(auto|scroll|hidden|clip)/.test(o.overflowX+o.overflowY)){fx=true;break}a=a.parentElement}mode=fx?"fixed":"sticky";if(fx){hs=document.createElement("div");hs.className="n4s-bar-spacer";hs.setAttribute("aria-hidden","true");th.parentNode.insertBefore(hs,th)}}'
+			. 'if(mode==="fixed"&&hs){hs.style.height=th.offsetHeight+"px"}'
+			. 'var st=function(k,v){th.style.setProperty(k,v,"important")};st("position",mode);st("top",off+"px");st("z-index","99980");if(mode==="fixed"){st("left","0");st("right","0")}'
+			. 'cand().forEach(function(e){var p=getComputedStyle(e).position;if(p==="fixed"||p==="sticky"){e.style.setProperty("position","relative","important");e.style.setProperty("top","auto","important")}});return}'
+			. 'var c=[th].concat(cand());'
+			. 'c.forEach(function(e){var p=getComputedStyle(e).position,i=mine.indexOf(e);if(p==="fixed"||p==="sticky"){var w=off+"px";if(e.style.top!==w)e.style.setProperty("top",w,"important");if(i<0)mine.push(e)}else if(i>=0){e.style.removeProperty("top");mine.splice(i,1)}})}'
 			. 'function go(){if(!raf)raf=requestAnimationFrame(function(){raf=0;fit()})}fit();window.addEventListener("resize",go);if(top&&th)window.addEventListener("scroll",go,{passive:true});window.addEventListener("load",fit)}</script>';
 	}
-	return $out . '<div class="n4s-bar ' . ( $hdr ? 'n4s-bar-header' : 'n4s-bar-footer' ) . '"' . ( $style ? ' style="' . esc_attr( $style ) . '"' : '' ) . ( $hdr ? '' : ' data-n4s-move' ) . ( ! empty( $o['sticky'] ) ? ' data-n4s-sticky="1"' : '' ) . '><div class="n4s-bar-inner" style="justify-content:' . $just[ $al ] . '">' . $menu . '</div></div>';
+	return $out . '<div class="n4s-bar ' . ( $hdr ? 'n4s-bar-header' : 'n4s-bar-footer' ) . '"' . ( $style ? ' style="' . esc_attr( $style ) . '"' : '' ) . ( $hdr ? '' : ' data-n4s-move' ) . ( ! empty( $o['sticky'] ) ? ' data-n4s-sticky="1"' : '' ) . ( $hdr && ! empty( $o['sticky'] ) && ! empty( $o['pinhdr'] ) ? ' data-n4s-pinhdr="1"' : '' ) . '><div class="n4s-bar-inner" style="justify-content:' . $just[ $al ] . '">' . $menu . '</div></div>';
 }
 
 add_action(
@@ -1195,14 +1201,15 @@ N4SJS;
 		n4s_apps_form_head( 'n4s_theme_save', false, 'display:block' );
 		$mods = n4s_theme_mods();
 		// Funktionsübersicht: ein-/ausschalten. Darunter ein zweiter Speichern-Button (speichert wie der am Ende).
-		echo '<input type="hidden" name="on_keys" value="' . esc_attr( implode( ',', array_diff( array_keys( $mods ), n4s_theme_simple_mods() ) ) ) . '"><table class="widefat n4s-swtable" style="width:100%"><thead><tr><th style="width:90px">' . esc_html( n4s_t( 'Aktiv', 'Active' ) ) . '</th><th>' . esc_html( n4s_t( 'Funktion', 'Feature' ) ) . '</th></tr></thead><tbody>';
+		n4s_apps_autosave_script();
+		echo '<div class="n4s-auto" data-kind="module"><input type="hidden" name="on_keys" value="' . esc_attr( implode( ',', array_diff( array_keys( $mods ), n4s_theme_simple_mods() ) ) ) . '"><table class="widefat n4s-swtable" style="width:100%"><thead><tr><th style="width:90px">' . esc_html( n4s_t( 'Aktiv', 'Active' ) ) . '</th><th>' . esc_html( n4s_t( 'Funktion', 'Feature' ) ) . '</th></tr></thead><tbody>';
 		foreach ( $mods as $k => $m ) {
 			if ( in_array( $k, n4s_theme_simple_mods(), true ) ) {
 				continue; // oben unter „Funktionen“
 			}
 			echo '<tr><td><label><input type="checkbox" name="on[' . esc_attr( $k ) . ']" value="1"' . checked( ! empty( $o['on'][ $k ] ), true, false ) . '> ' . esc_html( ! empty( $o['on'][ $k ] ) ? n4s_t( 'an', 'on' ) : n4s_t( 'aus', 'off' ) ) . '</label></td><td><strong>' . esc_html( $m[0] ) . '</strong><br><span class="description">' . esc_html( $m[1] ) . '</span></td></tr>';
 		}
-		echo '</tbody></table>';
+		echo '</tbody></table></div>';
 		if ( array_filter( (array) $o['on'] ) ) { // zweiter Button nur, wenn unten Einstellungen stehen
 			echo '<p style="margin:10px 0 16px">';
 			submit_button( n4s_t( 'Speichern', 'Save' ), 'primary', 'submit-top', false );
@@ -1231,7 +1238,7 @@ N4SJS;
 			foreach ( array( 'left' => n4s_t( 'Links', 'Left' ), 'center' => n4s_t( 'Mitte', 'Center' ), 'right' => n4s_t( 'Rechts', 'Right' ) ) as $k => $l ) {
 				echo '<option value="' . esc_attr( $k ) . '"' . selected( $o[ $key ]['align'], $k, false ) . '>' . esc_html( $l ) . '</option>';
 			}
-			echo '</select></label></p><p><label>' . esc_html( n4s_t( 'Hintergrund', 'Background' ) ) . '<br><input type="text" class="n4s-cp" name="' . esc_attr( $key ) . '[bg]" value="' . esc_attr( $o[ $key ]['bg'] ) . '"></label></p><p><label>' . esc_html( n4s_t( 'Text', 'Text' ) ) . '<br><input type="text" class="n4s-cp" name="' . esc_attr( $key ) . '[text]" value="' . esc_attr( $o[ $key ]['text'] ) . '"></label></p><p><label><input type="checkbox" name="' . esc_attr( $key ) . '[sticky]" value="1"' . checked( ! empty( $o[ $key ]['sticky'] ), true, false ) . '> ' . esc_html( 'above' === $key ? n4s_t( 'Beim Scrollen oben sichtbar halten', 'Keep visible at the top while scrolling' ) : n4s_t( 'Beim Scrollen unten sichtbar halten', 'Keep visible at the bottom while scrolling' ) ) . '</label></p>';
+			echo '</select></label></p><p><label>' . esc_html( n4s_t( 'Hintergrund', 'Background' ) ) . '<br><input type="text" class="n4s-cp" name="' . esc_attr( $key ) . '[bg]" value="' . esc_attr( $o[ $key ]['bg'] ) . '"></label></p><p><label>' . esc_html( n4s_t( 'Text', 'Text' ) ) . '<br><input type="text" class="n4s-cp" name="' . esc_attr( $key ) . '[text]" value="' . esc_attr( $o[ $key ]['text'] ) . '"></label></p><p><label><input type="checkbox" name="' . esc_attr( $key ) . '[sticky]" value="1"' . checked( ! empty( $o[ $key ]['sticky'] ), true, false ) . '> ' . esc_html( 'above' === $key ? n4s_t( 'Beim Scrollen oben sichtbar halten', 'Keep visible at the top while scrolling' ) : n4s_t( 'Beim Scrollen unten sichtbar halten', 'Keep visible at the bottom while scrolling' ) ) . '</label></p>' . ( 'above' === $key ? '<p><label><input type="checkbox" name="above[pinhdr]" value="1"' . checked( ! empty( $o['above']['pinhdr'] ), true, false ) . '> ' . esc_html( n4s_t( 'Header des Themes zusammen mit der Leiste fixieren (immer sichtbar)', 'Pin the theme header together with the bar (always visible)' ) ) . '</label></p>' : '' );
 		};
 		$help = function ( $text ) {
 			return function () use ( $text ) {
@@ -1512,6 +1519,7 @@ N4SJS;
 						'bg'    => isset( $pa['bg'] ) ? (string) sanitize_hex_color( trim( (string) $pa['bg'] ) ) : '',
 						'text'  => isset( $pa['text'] ) ? (string) sanitize_hex_color( trim( (string) $pa['text'] ) ) : '',
 						'sticky' => empty( $pa['sticky'] ) ? 0 : 1,
+						'pinhdr' => empty( $pa['pinhdr'] ) ? 0 : 1,
 					);
 				}
 			}
