@@ -32,6 +32,7 @@ function n4s_mcp_groups() {
 		'features' => n4s_t( 'Funktionen ein-/ausschalten', 'Switch features on/off' ),
 		'maintenance' => n4s_t( 'Wartungsmodus ein-/ausschalten und planen', 'Switch maintenance mode on/off and schedule' ),
 		'apps'     => n4s_t( 'Apps aktivieren/deaktivieren', 'Activate/deactivate apps' ),
+		'backup'   => n4s_t( 'Backup starten', 'Start a backup' ),
 		'media'    => n4s_t( 'Medien hochladen, ändern und ersetzen (kein Löschen)', 'Upload, edit and replace media (no deleting)' ),
 	);
 }
@@ -57,7 +58,7 @@ function n4s_mcp_defs() {
 		'n4s_get_security_settings' => array( 'Schutzeinstellungen (Anmeldeschutz, Härtung). Mailadresse und Sperrliste werden nicht ausgegeben (Sperrliste nur als Anzahl).', array( 'type' => 'object', 'properties' => $none ), '', 'n4s_mcp_t_get_security' ),
 		'n4s_list_snippets'         => array( 'Snippets (Shortcodes) mit Titel, Shortcode und Status an/aus.', array( 'type' => 'object', 'properties' => $none ), '', 'n4s_mcp_t_list_snippets' ),
 		'n4s_suggest_colors'        => array( 'Farbvorschläge für ein Farbschema (Hell, Dunkel, Komplementär, nur Berechnung, es wird nichts gespeichert). Ohne Angabe aus dem aktiven Theme gelesen, mit accent aus einer Hauptfarbe.', array( 'type' => 'object', 'properties' => array( 'accent' => array( 'type' => 'string', 'description' => 'Hauptfarbe als #rrggbb (optional).' ) ) ), '', 'n4s_mcp_t_suggest' ),
-		'n4s_set_features'          => array( 'Funktionen von n4s Apps ein-/ausschalten (apps, security, dup, mediareplace, login, theme, barmenu, pageaccess, snippets, maintenance). Nur die genannten ändern sich.', array( 'type' => 'object', 'properties' => array( 'apps' => $bool, 'security' => $bool, 'dup' => $bool, 'mediareplace' => $bool, 'login' => $bool, 'theme' => $bool, 'barmenu' => $bool, 'pageaccess' => $bool, 'snippets' => $bool, 'maintenance' => $bool ) ), 'features', 'n4s_mcp_t_set_features' ),
+		'n4s_set_features'          => array( 'Funktionen von n4s Apps ein-/ausschalten (apps, security, dup, mediareplace, login, theme, barmenu, pageaccess, snippets, maintenance, backup). Nur die genannten ändern sich.', array( 'type' => 'object', 'properties' => array( 'apps' => $bool, 'security' => $bool, 'dup' => $bool, 'mediareplace' => $bool, 'login' => $bool, 'theme' => $bool, 'barmenu' => $bool, 'pageaccess' => $bool, 'snippets' => $bool, 'maintenance' => $bool ) ), 'features', 'n4s_mcp_t_set_features' ),
 		'n4s_set_theme_modules'     => array( 'Module der Theme-Engine ein-/ausschalten (menus, items, loginout, newtab, adminbar, widget, above, abovefooter, page, schemes). Nur die genannten ändern sich.', array( 'type' => 'object', 'properties' => array( 'menus' => $bool, 'items' => $bool, 'loginout' => $bool, 'newtab' => $bool, 'adminbar' => $bool, 'widget' => $bool, 'above' => $bool, 'abovefooter' => $bool, 'page' => $bool, 'schemes' => $bool ) ), 'theme', 'n4s_mcp_t_set_modules' ),
 		'n4s_set_color_scheme'      => array( 'Farbschema 1 bis 3 ändern: Name und Farben (bg, text, accent, hover, light, dark, darktext, btntext, heading und weitere aus n4s_get_theme_settings, jeweils #rrggbb, leer = Theme-Wert). Optional als Standard setzen (default 1-3, 0 = keins).', array( 'type' => 'object', 'properties' => array( 'scheme' => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 3 ), 'name' => array( 'type' => 'string' ), 'colors' => array( 'type' => 'object' ), 'default' => array( 'type' => 'integer', 'minimum' => 0, 'maximum' => 3 ) ), 'required' => array( 'scheme' ) ), 'theme', 'n4s_mcp_t_set_scheme' ),
 		'n4s_set_menu_assignment'   => array( 'Menü einer Theme-Stelle je Anmeldestatus und Rolle zuordnen. location = Stelle, gast / user = Menü-ID (-1 = kein Menü, 0 = Theme-Standard), roles = Objekt Rolle => Menü-ID.', array( 'type' => 'object', 'properties' => array( 'location' => array( 'type' => 'string' ), 'gast' => array( 'type' => 'integer' ), 'user' => array( 'type' => 'integer' ), 'roles' => array( 'type' => 'object' ) ), 'required' => array( 'location' ) ), 'theme', 'n4s_mcp_t_set_menu' ),
@@ -66,6 +67,8 @@ function n4s_mcp_defs() {
 		'n4s_set_snippets'          => array( 'Snippets ein-/ausschalten (Namen aus n4s_list_snippets). Nur die genannten ändern sich.', array( 'type' => 'object', 'properties' => array( 'login' => $bool, 'link' => $bool, 'button' => $bool, 'menu' => $bool ) ), 'snippets', 'n4s_mcp_t_set_snippets' ),
 		'n4s_set_security'          => array( 'Schutzeinstellungen ändern (Zahlen und Schalter aus n4s_get_security_settings; Mailadresse, Sperrliste und IP-Quelle sind ausgenommen). Nur die genannten ändern sich.', array( 'type' => 'object', 'properties' => new stdClass() ), 'security', 'n4s_mcp_t_set_security' ),
 		'n4s_toggle_app'            => array( 'App aktivieren oder deaktivieren (app aus n4s_list_apps). Löschen, Hochladen und Ändern von Code sind nicht möglich.', array( 'type' => 'object', 'properties' => array( 'app' => array( 'type' => 'string' ), 'active' => $bool ), 'required' => array( 'app', 'active' ) ), 'apps', 'n4s_mcp_t_toggle_app' ),
+		'n4s_list_backups'          => array( 'Backup: vorhandene Sicherungen (ID, Zeit, Inhalt, Größe, Ablage), laufender Auftrag, Zeitpläne und Speicherziele (ohne Zugangsdaten). Nur lesen.', array( 'type' => 'object', 'properties' => $none ), '', 'n4s_mcp_t_list_backups' ),
+		'n4s_start_backup'          => array( 'Backup starten (Funktion „Backup“ muss an sein): teile = Liste aus db, plugins, themes, uploads, others, core (Standard: db). Der Auftrag läuft im Hintergrund weiter; Stand mit n4s_list_backups abfragen. Wiederherstellen und Löschen sind nur im Tab „Backup“ möglich.', array( 'type' => 'object', 'properties' => array( 'teile' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ) ) ), 'backup', 'n4s_mcp_t_start_backup' ),
 		'n4s_list_media'            => array( 'Medien der Mediathek lesen: ID, Titel, Dateiname, Adresse, Typ, Alt-Text, Größe. Filter: suche, typ (image, application/pdf, audio, video, image/svg+xml), limit (höchstens 50), seite.', array( 'type' => 'object', 'properties' => array( 'suche' => array( 'type' => 'string' ), 'typ' => array( 'type' => 'string' ), 'limit' => array( 'type' => 'integer' ), 'seite' => array( 'type' => 'integer' ) ) ), '', 'n4s_mcp_t_list_media' ),
 		'n4s_upload_media'          => array( 'Datei in die Mediathek hochladen: entweder url (https, wird heruntergeladen) oder base64 mit dateiname. Erlaubt: Bilder (jpg, png, gif, webp, avif), SVG (nur wenn unter Sicherheit eingeschaltet, wird bereinigt), PDF, Audio, Video; höchstens 10 MB. Optional titel, alt, beschriftung, beschreibung. Löschen ist nicht möglich.', array( 'type' => 'object', 'properties' => array( 'url' => array( 'type' => 'string' ), 'base64' => array( 'type' => 'string' ), 'dateiname' => array( 'type' => 'string' ), 'titel' => array( 'type' => 'string' ), 'alt' => array( 'type' => 'string' ), 'beschriftung' => array( 'type' => 'string' ), 'beschreibung' => array( 'type' => 'string' ) ) ), 'media', 'n4s_mcp_t_upload_media' ),
 		'n4s_update_media'          => array( 'Angaben einer Mediendatei ändern (id aus n4s_list_media): titel, alt, beschriftung, beschreibung. Nur die genannten ändern sich.', array( 'type' => 'object', 'properties' => array( 'id' => array( 'type' => 'integer' ), 'titel' => array( 'type' => 'string' ), 'alt' => array( 'type' => 'string' ), 'beschriftung' => array( 'type' => 'string' ), 'beschreibung' => array( 'type' => 'string' ) ), 'required' => array( 'id' ) ), 'media', 'n4s_mcp_t_update_media' ),
@@ -122,6 +125,59 @@ add_filter(
 	10,
 	3
 );
+
+function n4s_mcp_t_list_backups( $a ) {
+	if ( ! function_exists( 'n4s_bk_sets' ) ) {
+		return new WP_Error( 'n4s_off', 'Backup is switched off (feature "backup").' );
+	}
+	$o    = n4s_bk_opt();
+	$sets = array();
+	foreach ( n4s_bk_sets() as $id => $s ) {
+		$sets[] = array(
+			'id'        => $id,
+			'zeit'      => wp_date( 'Y-m-d H:i', (int) $s['time'] ),
+			'ausloeser' => $s['trigger'],
+			'inhalt'    => array_values( array_unique( wp_list_pluck( $s['parts'], 'part' ) ) ),
+			'bytes'     => (int) array_sum( wp_list_pluck( $s['parts'], 'size' ) ),
+			'lokal'     => ! empty( $s['local'] ),
+			'ziele'     => array_keys( (array) $s['remote'] ),
+			'verschluesselt' => ! empty( $s['encrypted'] ),
+		);
+	}
+	$targets = array();
+	foreach ( $o['targets'] as $t ) {
+		$targets[] = array( 'id' => $t['id'], 'art' => $t['type'], 'name' => $t['label'] );
+	}
+	$s = n4s_bk_summary( n4s_bk_job_get() );
+	unset( $s['token'] );
+	return array(
+		'auftrag'    => $s,
+		'zeitplan'   => array( 'dateien' => $o['files_every'], 'datenbank' => $o['db_every'], 'naechste_dateien' => wp_next_scheduled( 'n4s_backup_files' ) ? wp_date( 'Y-m-d H:i', wp_next_scheduled( 'n4s_backup_files' ) ) : '', 'naechste_datenbank' => wp_next_scheduled( 'n4s_backup_db' ) ? wp_date( 'Y-m-d H:i', wp_next_scheduled( 'n4s_backup_db' ) ) : '' ),
+		'ziele'      => $targets,
+		'sicherungen' => $sets,
+	);
+}
+
+function n4s_mcp_t_start_backup( $a ) {
+	if ( ! function_exists( 'n4s_bk_start_backup' ) ) {
+		return new WP_Error( 'n4s_off', 'Backup is switched off (feature "backup").' );
+	}
+	$parts = isset( $a['teile'] ) && is_array( $a['teile'] ) ? array_map( 'sanitize_key', $a['teile'] ) : array( 'db' );
+	$r     = n4s_bk_start_backup( $parts, 'ki' );
+	if ( is_wp_error( $r ) ) {
+		return $r;
+	}
+	n4s_bk_run( 12 );
+	$j = n4s_bk_job_get();
+	if ( $j && 'running' === $j['state'] ) {
+		n4s_bk_schedule_tick( 10 );
+		spawn_cron();
+	}
+	$s = n4s_bk_summary( $j );
+	unset( $s['token'] );
+	return array( 'changed' => true, 'auftrag' => $s );
+}
+
 
 /* ------------------------------------------------------------ Medien */
 
@@ -424,7 +480,7 @@ function n4s_mcp_done( $before, $after ) {
 function n4s_mcp_t_set_features( $a ) {
 	$cur    = n4s_features();
 	$before = $cur;
-	foreach ( array( 'apps', 'security', 'dup', 'mediareplace', 'login', 'theme', 'barmenu', 'pageaccess', 'snippets', 'maintenance' ) as $k ) {
+	foreach ( array( 'apps', 'security', 'dup', 'mediareplace', 'login', 'theme', 'barmenu', 'pageaccess', 'snippets', 'maintenance', 'backup' ) as $k ) {
 		if ( isset( $a[ $k ] ) ) {
 			$cur[ $k ] = filter_var( $a[ $k ], FILTER_VALIDATE_BOOLEAN ) ? 1 : 0;
 		}

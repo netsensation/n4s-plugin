@@ -408,6 +408,7 @@ add_action(
 			'pageaccess'   => n4s_t( 'Seitenzugriff je Rolle', 'Page access by role' ),
 			'snippets'     => 'Snippets',
 			'maintenance'  => n4s_t( 'Wartungsmodus', 'Maintenance mode' ),
+			'backup'       => 'Backup',
 		);
 		$new_f = n4s_features();
 		foreach ( $names as $k => $label ) {
@@ -730,6 +731,7 @@ function n4s_apps_shell( $tab ) {
 			'security' => n4s_t( 'Anmeldeschutz und Härtung', 'Login protection and hardening' ),
 			'snippets' => n4s_t( 'Shortcodes für Anmeldung, Links und Buttons', 'Shortcodes for login, links and buttons' ),
 			'maintenance' => n4s_t( 'Wartungsmodus mit Wartungsseiten, Zeitplan und Freigabelinks', 'Maintenance mode with maintenance pages, schedule and access links' ),
+			'backup'   => n4s_t( 'Sichern und Wiederherstellen von Datenbank und Dateien', 'Back up and restore database and files' ),
 			'theme'    => n4s_t( 'Weitere Funktionen, Menüs, Farbschemata und Seitengestaltung', 'More features, menus, color schemes and page design' ),
 			'ki'       => n4s_t( 'Anbindung an Royal MCP für KI-Assistenten', 'Connection to Royal MCP for AI assistants' ),
 			'admin'    => n4s_t( 'Katalog-Verwaltung', 'Catalog administration' ),
@@ -903,6 +905,10 @@ function n4s_apps_feature_rows() {
 			'Snippets',
 			n4s_t( 'Tab „Snippets“ mit Shortcodes für Anmeldung, Link, Button und Menü, einzeln aktivierbar. Ausgeschaltet: Tab und Menüeintrag verschwinden und die Shortcodes bleiben leer.', 'Tab "Snippets" with shortcodes for login, link, button and menu, each can be activated individually. Switched off: the tab and menu entry disappear and the shortcodes stay empty.' ),
 		),
+		'backup'   => array(
+			'Backup',
+			n4s_t( 'Neuer Tab „Backup“: Datenbank und Dateien (Plugins, Themes, Uploads, weitere Dateien) sichern, auch zeitgesteuert (alle 2 Stunden bis monatlich, Dateien und Datenbank getrennt), Aufbewahrung nach Anzahl und Alter, Speicherziele (FTP/FTPS, WebDAV, S3-kompatibel, E-Mail), Verschlüsselung der Datenbank, Sicherung vor Updates, Bericht per E-Mail sowie Wiederherstellung einzelner Teile mit Anpassung der Adressen (Umzug), Import, Download und Prüfsummen. Ausgeschaltet: Tab und Zeitpläne ruhen; vorhandene Sicherungen bleiben im Ordner.', 'New tab "Backup": back up the database and files (plugins, themes, uploads, other files), also on a schedule (every 2 hours to monthly, files and database separately), retention by count and age, storage targets (FTP/FTPS, WebDAV, S3-compatible, e-mail), database encryption, backup before updates, e-mail report, and restore of single parts with address adjustment (migration), import, download and checksums. Switched off: the tab and schedules rest; existing backups stay in the folder.' ),
+		),
 		'apps'     => array(
 			'Apps',
 			n4s_t( 'Eigene PHP-Apps verwalten und per Shortcode [n4s_app] einbinden. Ausgeschaltet: Tab und Menü verschwinden, keine App wird geladen und die Shortcodes bleiben leer.', 'Manage custom PHP apps and embed them with the [n4s_app] shortcode. Switched off: tab and menu disappear, no app is loaded and the shortcodes stay empty.' ),
@@ -970,7 +976,7 @@ function n4s_apps_features_form( $keys, $back ) {
 /** Tab Funktionen: Apps, Sicherheit, Snippets, WP-Customize und KI-Anbindung ein-/ausschalten, Plugin-Update. */
 function n4s_apps_tab_features() {
 	echo '<h2>' . esc_html( n4s_t( 'Funktionen', 'Features' ) ) . '</h2>';
-	n4s_apps_features_form( array( 'apps', 'security', 'snippets', 'maintenance', 'theme', 'mcp' ), 'n4s-features' );
+	n4s_apps_features_form( array( 'apps', 'security', 'snippets', 'maintenance', 'backup', 'theme', 'mcp' ), 'n4s-features' );
 }
 
 /** Tab Customize: oben „Funktionen“ (ohne eigene Einstellungen), darunter WP-Customize mit Einstellungen. */
