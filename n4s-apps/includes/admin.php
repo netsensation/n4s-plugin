@@ -892,14 +892,16 @@ function n4s_apps_autosave_script() {
 		'fail'  => n4s_t( 'Speichern fehlgeschlagen. Bitte die Seite neu laden.', 'Saving failed. Please reload the page.' ),
 		'hint'  => n4s_t( 'Gespeichert. Die zugehörigen Einstellungen erscheinen nach dem Speichern oder Neuladen der Seite.', 'Saved. The related settings appear after saving or reloading the page.' ),
 	);
-	echo '<style>.n4s-js .n4s-auto .n4s-save{display:none}.n4s-toast{position:fixed;right:20px;bottom:20px;z-index:100000;background:#1d2433;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.25)}.n4s-toast.err{background:#b32d2e}</style>';
+	echo '<style>.n4s-js .n4s-auto .n4s-save{display:none}.n4s-toast{position:fixed;right:20px;bottom:20px;z-index:100000;background:#1a7f37;color:#fff;padding:12px 18px;border-radius:8px;font-size:14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:420px}.n4s-toast.err{background:#b32d2e}</style>';
 	echo '<script>(function(){document.documentElement.classList.add("n4s-js");var T=' . wp_json_encode( $t ) . ',N=' . wp_json_encode( wp_create_nonce( 'n4s_toggle' ) ) . ',U=' . wp_json_encode( admin_url( 'admin-ajax.php' ) ) . ',el=null,tm=0,dirty=new WeakSet();'
-		. 'function toast(m,err){if(!el){el=document.createElement("div");document.body.appendChild(el)}el.className="n4s-toast"+(err?" err":"");el.textContent=m;clearTimeout(tm);tm=setTimeout(function(){el.remove();el=null},err?6000:2500)}'
+		. 'function show(m,err,ms){if(el)el.remove();el=document.createElement("div");document.body.appendChild(el);el.className="n4s-toast"+(err?" err":"");el.setAttribute("role",err?"alert":"status");el.textContent=m;clearTimeout(tm);tm=setTimeout(function(){if(el){el.remove();el=null}},ms)}'
+		. 'function toast(m,err,keep){var ms=err?9000:5000;if(keep){try{sessionStorage.setItem("n4sToast",JSON.stringify({m:m,err:!!err,until:Date.now()+ms}))}catch(x){}}else{show(m,err,ms)}}'
+		. 'try{var q=JSON.parse(sessionStorage.getItem("n4sToast")||"null");sessionStorage.removeItem("n4sToast");if(q&&q.until>Date.now())show(q.m,q.err,q.until-Date.now())}catch(x){}'
 		. 'document.addEventListener("input",function(e){var f=e.target.closest&&e.target.closest("form");if(f&&!e.target.closest(".n4s-auto"))dirty.add(f)});'
 		. 'document.addEventListener("change",function(e){var i=e.target;if(!i.matches||!i.matches(".n4s-auto input[type=checkbox]"))return;var box=i.closest(".n4s-auto"),kind="feature",key=i.name,m=/^on\[(.+)\]$/.exec(i.name);'
 		. 'if(m){kind="module";key=m[1]}else if(i.name.indexOf("mod_")===0){kind="module";key=i.name.slice(4)}'
 		. 'var f=i.closest("form"),keep=f&&dirty.has(f)&&kind==="module",fd=new FormData();fd.append("action","n4s_toggle");fd.append("nonce",N);fd.append("kind",kind);fd.append("key",key);fd.append("on",i.checked?1:0);i.disabled=true;'
-		. 'fetch(U,{method:"POST",credentials:"same-origin",body:fd}).then(function(r){return r.json()}).then(function(j){if(!j||!j.success)throw 0;i.disabled=false;if(keep){toast(T.hint)}else{toast(T.saved);setTimeout(function(){location.reload()},400)}})'
+		. 'fetch(U,{method:"POST",credentials:"same-origin",body:fd}).then(function(r){return r.json()}).then(function(j){if(!j||!j.success)throw 0;i.disabled=false;if(keep){toast(T.hint)}else{toast(T.saved,false,true);setTimeout(function(){location.reload()},250)}})'
 		. '.catch(function(){i.checked=!i.checked;i.disabled=false;toast(T.fail,true)})})})();</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Skript aus festen Texten, Werte per wp_json_encode.
 }
 
