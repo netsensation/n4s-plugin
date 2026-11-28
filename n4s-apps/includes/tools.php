@@ -173,31 +173,26 @@ function n4s_tools_mr_replace_urls( $map ) {
 	clean_post_cache( 0 );
 }
 
-function n4s_tools_do_mr() {
-	$id = isset( $_POST['id'] ) ? absint( $_POST['id'] ) : 0;
-	check_admin_referer( 'n4s_tools_mr_' . $id );
-	$p = $id ? get_post( $id ) : null;
-	if ( ! $p || 'attachment' !== $p->post_type || ! current_user_can( 'edit_post', $id ) ) {
-		wp_die( esc_html( n4s_t( 'Datei nicht gefunden.', 'File not found.' ) ), '', array( 'response' => 403 ) );
-	}
-	if ( empty( $_FILES['n4s_file']['name'] ) || ! empty( $_FILES['n4s_file']['error'] ) ) {
-		n4s_tools_mr_back( $id, 'error', n4s_t( 'Es wurde keine Datei hochgeladen.', 'No file was uploaded.' ) );
+/** Datei einer Mediathek-Datei ersetzen (Kern für Verwaltung und KI). $file wie ein Eintrag aus $_FILES. Gibt den Meldungstext oder WP_Error zurück. */
+function n4s_tools_mr_apply( $id, $file, $rename, $sideload = false ) {
+	$p = get_post( $id );
+	if ( ! $p ) {
+		return new WP_Error( 'n4s_mr', n4s_t( 'Datei nicht gefunden.', 'File not found.' ) );
 	}
 	require_once ABSPATH . 'wp-admin/includes/file.php';
 	require_once ABSPATH . 'wp-admin/includes/image.php';
-	$rename = isset( $_POST['mode'] ) && 'rename' === $_POST['mode'];
 	$old    = (string) get_attached_file( $id );
 	$oldrel = (string) get_post_meta( $id, '_wp_attached_file', true );
 	$paths  = n4s_tools_mr_paths( $id );
-	$up     = wp_handle_upload( $_FILES['n4s_file'], array( 'test_form' => false ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	$up     = $sideload ? wp_handle_sideload( $file, array( 'test_form' => false ) ) : wp_handle_upload( $file, array( 'test_form' => false ) );
 	if ( ! empty( $up['error'] ) ) {
-		n4s_tools_mr_back( $id, 'error', $up['error'] );
+		return new WP_Error( 'n4s_mr', $up['error'] );
 	}
 	$newfile = $up['file'];
 	$newtype = $up['type'];
 	if ( ! $rename && $newtype !== $p->post_mime_type ) {
 		wp_delete_file( $newfile );
-		n4s_tools_mr_back( $id, 'error', sprintf( n4s_t( 'Der Dateityp passt nicht (%1$s statt %2$s). Bitte „Ersetzen und neuen Dateinamen verwenden“ wählen.', 'The file type does not match (%1$s instead of %2$s). Please choose "Replace and use the new filename".' ), $newtype, $p->post_mime_type ) );
+		return new WP_Error( 'n4s_mr', sprintf( n4s_t( 'Der Dateityp passt nicht (%1$s statt %2$s). Bitte „Ersetzen und neuen Dateinamen verwenden“ wählen.', 'The file type does not match (%1$s instead of %2$s). Please choose "Replace and use the new filename".' ), $newtype, $p->post_mime_type ) );
 	}
 	$dir = dirname( $old );
 	foreach ( $paths as $rel => $name ) { // Alte Größen und Original entfernen; die Hauptdatei bleibt bis zum Überschreiben.
@@ -209,13 +204,13 @@ function n4s_tools_do_mr() {
 	if ( ! $rename ) {
 		if ( ! @rename( $newfile, $old ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions.rename_rename
 			wp_delete_file( $newfile );
-			n4s_tools_mr_back( $id, 'error', n4s_t( 'Die Datei konnte nicht ersetzt werden (Schreibrechte?).', 'The file could not be replaced (permissions?).' ) );
+			return new WP_Error( 'n4s_mr', n4s_t( 'Die Datei konnte nicht ersetzt werden (Schreibrechte?).', 'The file could not be replaced (permissions?).' ) );
 		}
 		delete_post_meta( $id, '_wp_attachment_backup_sizes' );
 		$meta = wp_generate_attachment_metadata( $id, $old );
 		wp_update_attachment_metadata( $id, $meta );
 		wp_update_post( array( 'ID' => $id, 'post_mime_type' => $newtype ) );
-		n4s_tools_mr_back( $id, 'success', n4s_t( 'Die Datei wurde ersetzt.', 'The file was replaced.' ) );
+		return n4s_t( 'Die Datei wurde ersetzt.', 'The file was replaced.' );
 	}
 	// Neuer Dateiname: neue Datei anhängen, Metadaten neu erzeugen, alte Dateien löschen, Verweise anpassen.
 	$meta = wp_generate_attachment_metadata( $id, $newfile );
@@ -241,7 +236,22 @@ function n4s_tools_do_mr() {
 	if ( $old !== $newfile && file_exists( $old ) ) {
 		wp_delete_file( $old );
 	}
-	n4s_tools_mr_back( $id, 'success', n4s_t( 'Die Datei wurde ersetzt, Verweise wurden angepasst.', 'The file was replaced, references were updated.' ) );
+	return n4s_t( 'Die Datei wurde ersetzt, Verweise wurden angepasst.', 'The file was replaced, references were updated.' );
+}
+
+function n4s_tools_do_mr() {
+	$id = isset( $_POST['id'] ) ? absint( $_POST['id'] ) : 0;
+	check_admin_referer( 'n4s_tools_mr_' . $id );
+	$p = $id ? get_post( $id ) : null;
+	if ( ! $p || 'attachment' !== $p->post_type || ! current_user_can( 'edit_post', $id ) ) {
+		wp_die( esc_html( n4s_t( 'Datei nicht gefunden.', 'File not found.' ) ), '', array( 'response' => 403 ) );
+	}
+	if ( empty( $_FILES['n4s_file']['name'] ) || ! empty( $_FILES['n4s_file']['error'] ) ) {
+		n4s_tools_mr_back( $id, 'error', n4s_t( 'Es wurde keine Datei hochgeladen.', 'No file was uploaded.' ) );
+	}
+	$rename = isset( $_POST['mode'] ) && 'rename' === $_POST['mode'];
+	$r      = n4s_tools_mr_apply( $id, $_FILES['n4s_file'], $rename ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	n4s_tools_mr_back( $id, is_wp_error( $r ) ? 'error' : 'success', is_wp_error( $r ) ? $r->get_error_message() : $r );
 }
 
 /* ------------------------------------------------------------------ Einhängen */

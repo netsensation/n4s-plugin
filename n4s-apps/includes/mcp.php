@@ -32,6 +32,7 @@ function n4s_mcp_groups() {
 		'features' => n4s_t( 'Funktionen ein-/ausschalten', 'Switch features on/off' ),
 		'maintenance' => n4s_t( 'Wartungsmodus ein-/ausschalten und planen', 'Switch maintenance mode on/off and schedule' ),
 		'apps'     => n4s_t( 'Apps aktivieren/deaktivieren', 'Activate/deactivate apps' ),
+		'media'    => n4s_t( 'Medien hochladen, ändern und ersetzen (kein Löschen)', 'Upload, edit and replace media (no deleting)' ),
 	);
 }
 
@@ -65,6 +66,10 @@ function n4s_mcp_defs() {
 		'n4s_set_snippets'          => array( 'Snippets ein-/ausschalten (Namen aus n4s_list_snippets). Nur die genannten ändern sich.', array( 'type' => 'object', 'properties' => array( 'login' => $bool, 'link' => $bool, 'button' => $bool, 'menu' => $bool ) ), 'snippets', 'n4s_mcp_t_set_snippets' ),
 		'n4s_set_security'          => array( 'Schutzeinstellungen ändern (Zahlen und Schalter aus n4s_get_security_settings; Mailadresse, Sperrliste und IP-Quelle sind ausgenommen). Nur die genannten ändern sich.', array( 'type' => 'object', 'properties' => new stdClass() ), 'security', 'n4s_mcp_t_set_security' ),
 		'n4s_toggle_app'            => array( 'App aktivieren oder deaktivieren (app aus n4s_list_apps). Löschen, Hochladen und Ändern von Code sind nicht möglich.', array( 'type' => 'object', 'properties' => array( 'app' => array( 'type' => 'string' ), 'active' => $bool ), 'required' => array( 'app', 'active' ) ), 'apps', 'n4s_mcp_t_toggle_app' ),
+		'n4s_list_media'            => array( 'Medien der Mediathek lesen: ID, Titel, Dateiname, Adresse, Typ, Alt-Text, Größe. Filter: suche, typ (image, application/pdf, audio, video, image/svg+xml), limit (höchstens 50), seite.', array( 'type' => 'object', 'properties' => array( 'suche' => array( 'type' => 'string' ), 'typ' => array( 'type' => 'string' ), 'limit' => array( 'type' => 'integer' ), 'seite' => array( 'type' => 'integer' ) ) ), '', 'n4s_mcp_t_list_media' ),
+		'n4s_upload_media'          => array( 'Datei in die Mediathek hochladen: entweder url (https, wird heruntergeladen) oder base64 mit dateiname. Erlaubt: Bilder (jpg, png, gif, webp, avif), SVG (nur wenn unter Sicherheit eingeschaltet, wird bereinigt), PDF, Audio, Video; höchstens 10 MB. Optional titel, alt, beschriftung, beschreibung. Löschen ist nicht möglich.', array( 'type' => 'object', 'properties' => array( 'url' => array( 'type' => 'string' ), 'base64' => array( 'type' => 'string' ), 'dateiname' => array( 'type' => 'string' ), 'titel' => array( 'type' => 'string' ), 'alt' => array( 'type' => 'string' ), 'beschriftung' => array( 'type' => 'string' ), 'beschreibung' => array( 'type' => 'string' ) ) ), 'media', 'n4s_mcp_t_upload_media' ),
+		'n4s_update_media'          => array( 'Angaben einer Mediendatei ändern (id aus n4s_list_media): titel, alt, beschriftung, beschreibung. Nur die genannten ändern sich.', array( 'type' => 'object', 'properties' => array( 'id' => array( 'type' => 'integer' ), 'titel' => array( 'type' => 'string' ), 'alt' => array( 'type' => 'string' ), 'beschriftung' => array( 'type' => 'string' ), 'beschreibung' => array( 'type' => 'string' ) ), 'required' => array( 'id' ) ), 'media', 'n4s_mcp_t_update_media' ),
+		'n4s_replace_media'         => array( 'Mediendatei ersetzen (id aus n4s_list_media; Funktion „Mediendatei ersetzen“ muss an sein). Neue Datei per url oder base64 mit dateiname. modus: behalten (Name und Adresse bleiben, gleicher Dateityp nötig; Standard) oder neu (neuer Dateiname, Verweise in Inhalten werden angepasst). Dieselben Dateitypen und Grenzen wie beim Hochladen.', array( 'type' => 'object', 'properties' => array( 'id' => array( 'type' => 'integer' ), 'url' => array( 'type' => 'string' ), 'base64' => array( 'type' => 'string' ), 'dateiname' => array( 'type' => 'string' ), 'modus' => array( 'type' => 'string', 'enum' => array( 'behalten', 'neu' ) ) ), 'required' => array( 'id' ) ), 'media', 'n4s_mcp_t_replace_media' ),
 	);
 	return $defs;
 }
@@ -117,6 +122,198 @@ add_filter(
 	10,
 	3
 );
+
+/* ------------------------------------------------------------ Medien */
+
+/** Erlaubte Dateiendungen für KI-Uploads: Endung => MIME-Typ (SVG nur, wenn unter Sicherheit eingeschaltet). */
+function n4s_mcp_media_types() {
+	$t = array(
+		'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'gif' => 'image/gif', 'webp' => 'image/webp', 'avif' => 'image/avif',
+		'pdf' => 'application/pdf', 'mp3' => 'audio/mpeg', 'm4a' => 'audio/mp4', 'wav' => 'audio/wav', 'ogg' => 'audio/ogg',
+		'mp4' => 'video/mp4', 'webm' => 'video/webm', 'mov' => 'video/quicktime',
+	);
+	if ( function_exists( 'n4s_sec_svg_on' ) && n4s_sec_svg_on() ) {
+		$t['svg'] = 'image/svg+xml';
+	}
+	return $t;
+}
+
+/** Datei aus url oder base64 in eine temporäre Datei holen und prüfen: Eintrag wie aus $_FILES oder WP_Error. */
+function n4s_mcp_media_source( $a ) {
+	$max   = 10 * MB_IN_BYTES;
+	$types = n4s_mcp_media_types();
+	$name  = isset( $a['dateiname'] ) ? sanitize_file_name( (string) $a['dateiname'] ) : '';
+	$tmp   = '';
+	if ( ! empty( $a['url'] ) ) {
+		$url = esc_url_raw( (string) $a['url'], array( 'https' ) );
+		if ( '' === $url || ! wp_http_validate_url( $url ) ) {
+			return new WP_Error( 'n4s_bad', 'url must be a public https address.' );
+		}
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		$tmp = download_url( $url, 30 );
+		if ( is_wp_error( $tmp ) ) {
+			return new WP_Error( 'n4s_bad', 'Download failed: ' . $tmp->get_error_message() );
+		}
+		if ( '' === $name ) {
+			$name = sanitize_file_name( basename( (string) wp_parse_url( $url, PHP_URL_PATH ) ) );
+		}
+	} elseif ( ! empty( $a['base64'] ) ) {
+		$b64 = (string) $a['base64'];
+		if ( 0 === strpos( $b64, 'data:' ) && false !== strpos( $b64, ',' ) ) {
+			$b64 = substr( $b64, strpos( $b64, ',' ) + 1 );
+		}
+		if ( strlen( $b64 ) > (int) ( $max * 1.4 ) ) {
+			return new WP_Error( 'n4s_bad', 'File too large (maximum 10 MB).' );
+		}
+		$raw = base64_decode( $b64, true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Dateiinhalt, wird geprüft und nie ausgeführt.
+		if ( false === $raw || '' === $raw ) {
+			return new WP_Error( 'n4s_bad', 'base64 could not be decoded.' );
+		}
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		$tmp = wp_tempnam( $name ? $name : 'upload' );
+		if ( ! $tmp || false === file_put_contents( $tmp, $raw ) ) {
+			return new WP_Error( 'n4s_bad', 'Temporary file could not be written.' );
+		}
+	} else {
+		return new WP_Error( 'n4s_bad', 'Give url or base64 (with dateiname).' );
+	}
+	$ext = strtolower( pathinfo( $name, PATHINFO_EXTENSION ) );
+	$err = '';
+	if ( '' === $name || '' === $ext ) {
+		$err = 'dateiname with a file extension is required.';
+	} elseif ( ! isset( $types[ $ext ] ) ) {
+		$err = 'File type not allowed (' . $ext . '). Allowed: ' . implode( ', ', array_keys( $types ) ) . ( isset( $types['svg'] ) ? '.' : '. SVG is off: switch it on under Security.' );
+	} elseif ( filesize( $tmp ) > $max ) {
+		$err = 'File too large (maximum 10 MB).';
+	} elseif ( ! filesize( $tmp ) ) {
+		$err = 'File is empty.';
+	}
+	if ( '' !== $err ) {
+		wp_delete_file( $tmp );
+		return new WP_Error( 'n4s_bad', $err );
+	}
+	return array( 'name' => $name, 'type' => $types[ $ext ], 'tmp_name' => $tmp, 'error' => 0, 'size' => filesize( $tmp ) );
+}
+
+/** Zeile einer Mediendatei für die Ausgabe. */
+function n4s_mcp_media_row( $p ) {
+	$f = (string) get_attached_file( $p->ID );
+	return array(
+		'id'    => (int) $p->ID,
+		'titel' => $p->post_title,
+		'datei' => basename( $f ),
+		'url'   => wp_get_attachment_url( $p->ID ),
+		'typ'   => $p->post_mime_type,
+		'alt'   => (string) get_post_meta( $p->ID, '_wp_attachment_image_alt', true ),
+		'bytes' => ( $f && file_exists( $f ) ) ? (int) filesize( $f ) : 0,
+	);
+}
+
+function n4s_mcp_t_list_media( $a ) {
+	$limit = isset( $a['limit'] ) ? max( 1, min( 50, (int) $a['limit'] ) ) : 20;
+	$args  = array(
+		'post_type'      => 'attachment',
+		'post_status'    => 'inherit',
+		'posts_per_page' => $limit,
+		'paged'          => isset( $a['seite'] ) ? max( 1, (int) $a['seite'] ) : 1,
+		'orderby'        => 'date',
+		'order'          => 'DESC',
+	);
+	if ( ! empty( $a['suche'] ) ) {
+		$args['s'] = sanitize_text_field( (string) $a['suche'] );
+	}
+	if ( ! empty( $a['typ'] ) ) {
+		$args['post_mime_type'] = sanitize_text_field( (string) $a['typ'] );
+	}
+	$q    = new WP_Query( $args );
+	$rows = array();
+	foreach ( $q->posts as $p ) {
+		$rows[] = n4s_mcp_media_row( $p );
+	}
+	return array( 'gesamt' => (int) $q->found_posts, 'medien' => $rows );
+}
+
+function n4s_mcp_media_meta( $id, $a ) {
+	$post = array( 'ID' => $id );
+	foreach ( array( 'titel' => 'post_title', 'beschriftung' => 'post_excerpt', 'beschreibung' => 'post_content' ) as $in => $col ) {
+		if ( isset( $a[ $in ] ) ) {
+			$post[ $col ] = 'post_content' === $col ? wp_kses_post( (string) $a[ $in ] ) : sanitize_text_field( (string) $a[ $in ] );
+		}
+	}
+	if ( count( $post ) > 1 ) {
+		wp_update_post( wp_slash( $post ) );
+	}
+	if ( isset( $a['alt'] ) ) {
+		update_post_meta( $id, '_wp_attachment_image_alt', sanitize_text_field( (string) $a['alt'] ) );
+	}
+}
+
+function n4s_mcp_t_upload_media( $a ) {
+	if ( ! current_user_can( 'upload_files' ) ) {
+		return new WP_Error( 'n4s_forbidden', 'Permission denied: upload_files required.' );
+	}
+	$file = n4s_mcp_media_source( $a );
+	if ( is_wp_error( $file ) ) {
+		return $file;
+	}
+	require_once ABSPATH . 'wp-admin/includes/file.php';
+	require_once ABSPATH . 'wp-admin/includes/image.php';
+	require_once ABSPATH . 'wp-admin/includes/media.php';
+	$up = wp_handle_sideload( $file, array( 'test_form' => false, 'mimes' => n4s_mcp_media_types() ) );
+	if ( ! empty( $up['error'] ) ) {
+		wp_delete_file( $file['tmp_name'] );
+		return new WP_Error( 'n4s_bad', (string) $up['error'] );
+	}
+	$title = isset( $a['titel'] ) ? sanitize_text_field( (string) $a['titel'] ) : sanitize_text_field( pathinfo( $file['name'], PATHINFO_FILENAME ) );
+	$id    = wp_insert_attachment( wp_slash( array( 'post_mime_type' => $up['type'], 'post_title' => $title, 'post_content' => '', 'post_status' => 'inherit' ) ), $up['file'] );
+	if ( is_wp_error( $id ) || ! $id ) {
+		wp_delete_file( $up['file'] );
+		return new WP_Error( 'n4s_bad', 'Could not create the media entry.' );
+	}
+	wp_update_attachment_metadata( $id, wp_generate_attachment_metadata( $id, $up['file'] ) );
+	n4s_mcp_media_meta( $id, array_diff_key( $a, array( 'titel' => 1 ) ) );
+	n4s_apps_activity( n4s_t( 'KI: Medium hochgeladen: ', 'AI: media uploaded: ' ) . basename( $up['file'] ) . ' (ID ' . $id . ')', 'KI' );
+	return array( 'changed' => true, 'medium' => n4s_mcp_media_row( get_post( $id ) ) );
+}
+
+function n4s_mcp_t_update_media( $a ) {
+	$id = isset( $a['id'] ) ? absint( $a['id'] ) : 0;
+	$p  = $id ? get_post( $id ) : null;
+	if ( ! $p || 'attachment' !== $p->post_type || ! current_user_can( 'edit_post', $id ) ) {
+		return new WP_Error( 'n4s_bad', 'Media file not found (id from n4s_list_media).' );
+	}
+	$before = n4s_mcp_media_row( $p );
+	n4s_mcp_media_meta( $id, $a );
+	$after = n4s_mcp_media_row( get_post( $id ) );
+	if ( $before !== $after ) {
+		n4s_apps_activity( n4s_t( 'KI: Medium geändert: ', 'AI: media changed: ' ) . $after['datei'] . ' (ID ' . $id . ')', 'KI' );
+	}
+	return array( 'changed' => $before !== $after, 'before' => $before, 'after' => $after );
+}
+
+function n4s_mcp_t_replace_media( $a ) {
+	if ( ! function_exists( 'n4s_feature_on' ) || ! n4s_feature_on( 'mediareplace' ) ) {
+		return new WP_Error( 'n4s_off', 'Feature "mediareplace" (Replace media file) is switched off.' );
+	}
+	$id = isset( $a['id'] ) ? absint( $a['id'] ) : 0;
+	$p  = $id ? get_post( $id ) : null;
+	if ( ! $p || 'attachment' !== $p->post_type || ! current_user_can( 'edit_post', $id ) ) {
+		return new WP_Error( 'n4s_bad', 'Media file not found (id from n4s_list_media).' );
+	}
+	$file = n4s_mcp_media_source( $a );
+	if ( is_wp_error( $file ) ) {
+		return $file;
+	}
+	require_once N4S_APPS_DIR . 'includes/tools.php';
+	$old = basename( (string) get_attached_file( $id ) );
+	$r   = n4s_tools_mr_apply( $id, $file, isset( $a['modus'] ) && 'neu' === $a['modus'], true );
+	if ( is_wp_error( $r ) ) {
+		wp_delete_file( $file['tmp_name'] );
+		return $r;
+	}
+	n4s_apps_activity( n4s_t( 'KI: Medium ersetzt: ', 'AI: media replaced: ' ) . $old . ' (ID ' . $id . ')', 'KI' );
+	return array( 'changed' => true, 'meldung' => $r, 'medium' => n4s_mcp_media_row( get_post( $id ) ) );
+}
 
 /* ------------------------------------------------------------ lesende Werkzeuge */
 
