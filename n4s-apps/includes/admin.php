@@ -830,6 +830,79 @@ function n4s_apps_shell( $tab ) {
 	echo '</main></div></div>';
 }
 
+/**
+ * Schalter speichern sofort (Tab Funktionen und Tab Customize): Antwort auf die Änderung eines Schalters.
+ * kind = feature (Funktion) oder module (Modul von WP-Customize), key, on = 0 oder 1. Antwort als JSON.
+ */
+add_action(
+	'wp_ajax_n4s_toggle',
+	function () {
+		if ( ! current_user_can( 'manage_options' ) || ! wp_verify_nonce( isset( $_POST['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['nonce'] ) ) : '', 'n4s_toggle' ) ) {
+			wp_send_json_error( array( 'message' => n4s_t( 'Keine Berechtigung.', 'Permission denied.' ) ), 403 );
+		}
+		$kind = isset( $_POST['kind'] ) ? sanitize_key( wp_unslash( $_POST['kind'] ) ) : '';
+		$key  = isset( $_POST['key'] ) ? sanitize_key( wp_unslash( $_POST['key'] ) ) : '';
+		$on   = empty( $_POST['on'] ) ? 0 : 1;
+		if ( 'feature' === $kind ) {
+			$rows = n4s_apps_feature_rows();
+			if ( ! isset( $rows[ $key ] ) ) {
+				wp_send_json_error( array( 'message' => 'unknown feature' ), 400 );
+			}
+			$cur         = n4s_features();
+			$was         = ! empty( $cur[ $key ] );
+			$cur[ $key ] = $on;
+			update_option( 'n4s_features', $cur );
+			if ( $was !== (bool) $on ) {
+				n4s_apps_activity( ( $on ? n4s_t( 'Funktion eingeschaltet: ', 'Feature switched on: ' ) : n4s_t( 'Funktion ausgeschaltet: ', 'Feature switched off: ' ) ) . $rows[ $key ][0] );
+			}
+			wp_send_json_success();
+		}
+		if ( 'module' === $kind && function_exists( 'n4s_theme_defaults' ) && function_exists( 'n4s_theme_opt' ) && function_exists( 'n4s_theme_mods' ) ) {
+			$defs = n4s_theme_defaults()['on'];
+			if ( ! isset( $defs[ $key ] ) ) {
+				wp_send_json_error( array( 'message' => 'unknown module' ), 400 );
+			}
+			$raw       = get_option( 'n4s_theme', array() );
+			$raw       = is_array( $raw ) ? $raw : array();
+			$onm       = n4s_theme_opt()['on'];
+			$was       = ! empty( $onm[ $key ] );
+			$onm[ $key ] = $on;
+			$raw['on'] = $onm;
+			update_option( 'n4s_theme', $raw, false );
+			n4s_theme_opt( true );
+			if ( $was !== (bool) $on ) {
+				$mods = n4s_theme_mods();
+				n4s_apps_activity( ( $on ? n4s_t( 'Customize-Modul eingeschaltet: ', 'Customize module switched on: ' ) : n4s_t( 'Customize-Modul ausgeschaltet: ', 'Customize module switched off: ' ) ) . ( isset( $mods[ $key ] ) ? $mods[ $key ][0] : $key ) );
+			}
+			wp_send_json_success();
+		}
+		wp_send_json_error( array( 'message' => 'bad request' ), 400 );
+	}
+);
+
+/** Skript für die Schalter, die sofort speichern (einmal je Seite). Umschließende Elemente tragen die Klasse n4s-auto. */
+function n4s_apps_autosave_script() {
+	static $done = false;
+	if ( $done ) {
+		return;
+	}
+	$done = true;
+	$t    = array(
+		'saved' => n4s_t( 'Gespeichert', 'Saved' ),
+		'fail'  => n4s_t( 'Speichern fehlgeschlagen. Bitte die Seite neu laden.', 'Saving failed. Please reload the page.' ),
+		'hint'  => n4s_t( 'Gespeichert. Die zugehörigen Einstellungen erscheinen nach dem Speichern oder Neuladen der Seite.', 'Saved. The related settings appear after saving or reloading the page.' ),
+	);
+	echo '<style>.n4s-js .n4s-auto .n4s-save{display:none}.n4s-toast{position:fixed;right:20px;bottom:20px;z-index:100000;background:#1d2433;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.25)}.n4s-toast.err{background:#b32d2e}</style>';
+	echo '<script>(function(){document.documentElement.classList.add("n4s-js");var T=' . wp_json_encode( $t ) . ',N=' . wp_json_encode( wp_create_nonce( 'n4s_toggle' ) ) . ',U=' . wp_json_encode( admin_url( 'admin-ajax.php' ) ) . ',el=null,tm=0,dirty=new WeakSet();'
+		. 'function toast(m,err){if(!el){el=document.createElement("div");document.body.appendChild(el)}el.className="n4s-toast"+(err?" err":"");el.textContent=m;clearTimeout(tm);tm=setTimeout(function(){el.remove();el=null},err?6000:2500)}'
+		. 'document.addEventListener("input",function(e){var f=e.target.closest&&e.target.closest("form");if(f&&!e.target.closest(".n4s-auto"))dirty.add(f)});'
+		. 'document.addEventListener("change",function(e){var i=e.target;if(!i.matches||!i.matches(".n4s-auto input[type=checkbox]"))return;var box=i.closest(".n4s-auto"),kind="feature",key=i.name,m=/^on\[(.+)\]$/.exec(i.name);'
+		. 'if(m){kind="module";key=m[1]}else if(i.name.indexOf("mod_")===0){kind="module";key=i.name.slice(4)}'
+		. 'var f=i.closest("form"),keep=f&&dirty.has(f)&&kind==="module",fd=new FormData();fd.append("action","n4s_toggle");fd.append("nonce",N);fd.append("kind",kind);fd.append("key",key);fd.append("on",i.checked?1:0);i.disabled=true;'
+		. 'fetch(U,{method:"POST",credentials:"same-origin",body:fd}).then(function(r){return r.json()}).then(function(j){if(!j||!j.success)throw 0;i.disabled=false;if(keep){toast(T.hint)}else{toast(T.saved);setTimeout(function(){location.reload()},400)}})'
+		. '.catch(function(){i.checked=!i.checked;i.disabled=false;toast(T.fail,true)})})})();</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Skript aus festen Texten, Werte per wp_json_encode.
+}
+
 /** Alle Funktionen: Schlüssel => [ Titel, Beschreibung ]. */
 function n4s_apps_feature_rows() {
 	return array(
@@ -884,6 +957,8 @@ function n4s_apps_feature_rows() {
 function n4s_apps_features_form( $keys, $back ) {
 	$f    = n4s_features();
 	$rows = n4s_apps_feature_rows();
+	n4s_apps_autosave_script();
+	echo '<div class="n4s-auto" data-kind="feature">';
 	n4s_apps_form_head( 'n4s_features_save', false, 'display:block' );
 	echo '<input type="hidden" name="n4s_keys" value="' . esc_attr( implode( ',', $keys ) ) . '"><input type="hidden" name="n4s_back" value="' . esc_attr( $back ) . '">';
 	echo '<div class="n4s-card">';
@@ -898,9 +973,9 @@ function n4s_apps_features_form( $keys, $back ) {
 			n4s_apps_ui_toggle( $k, ! empty( $f[ $k ] ), $rows[ $k ][0], $rows[ $k ][1] );
 		}
 	}
-	echo '</div>';
+	echo '</div><div class="n4s-save">';
 	submit_button( n4s_t( 'Speichern', 'Save' ), 'primary', 'submit', true );
-	echo '</form>';
+	echo '</div></form></div>';
 }
 
 /** Tab Funktionen: Apps, Sicherheit, Snippets, WP-Customize und KI-Anbindung ein-/ausschalten, Plugin-Update. */
