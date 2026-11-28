@@ -188,7 +188,7 @@ function n4s_apps_tab_overview() {
 		foreach ( (array) $s['fails'] as $c ) {
 			$fails += (int) $c;
 		}
-		$log = array_slice( (array) $s['log'], 0, 7 );
+		$log = array_slice( (array) $s['log'], 0, 6 );
 	}
 	$pu     = get_site_transient( 'update_plugins' );
 	$self   = plugin_basename( N4S_APPS_FILE );
@@ -337,9 +337,9 @@ function n4s_apps_ui_css() {
 .n4s-ui .n4s-stat.ok b{color:#14833b}.n4s-ui .n4s-stat.warn b{color:#b45309}
 .n4s-ui .n4s-grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .n4s-ui .n4s-card.n4s-col{display:flex;flex-direction:column;min-height:0}
-.n4s-ui .n4s-col .n4s-actlog{flex:1 1 0;min-height:220px;overflow:auto}
+.n4s-ui .n4s-col .n4s-actlog{flex:1 1 0;min-height:220px;overflow:auto;margin-bottom:36px}
 .n4s-ui .n4s-actlog .n4s-tbl th{position:sticky;top:0;z-index:1;background:#fff;box-shadow:0 1px 0 #e3e6ee}
-@media(max-width:1100px){.n4s-ui .n4s-grid2{grid-template-columns:1fr}.n4s-ui .n4s-col .n4s-actlog{flex:none;max-height:360px}}
+@media(max-width:1100px){.n4s-ui .n4s-grid2{grid-template-columns:1fr}.n4s-ui .n4s-col .n4s-actlog{flex:none;max-height:360px;margin-bottom:0}}
 @media(max-width:782px){.n4s-ui .n4s-layout{flex-direction:column}.n4s-ui .n4s-side{flex:none;width:100%;position:static;display:flex;flex-wrap:wrap;gap:4px}}
 .n4s-ui .n4s-pill{padding:2px 10px;border-radius:10px;font-size:12px;font-weight:600}.n4s-ui .n4s-pill.g{background:#dcf5e3;color:#14833b}.n4s-ui .n4s-pill.x{background:#eceef3;color:#6b7385}
 .n4s-ui .n4s-tbl{width:100%;border-collapse:collapse}.n4s-ui .n4s-tbl th{text-align:left;color:#6b7385;font-weight:500;font-size:12px;padding:5px 8px;border-bottom:1px solid #e3e6ee}.n4s-ui .n4s-tbl td{padding:8px;border-bottom:1px solid #f0f2f7}

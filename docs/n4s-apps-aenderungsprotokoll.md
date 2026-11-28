@@ -103,3 +103,4 @@ Die gepflegte Fassung liegt im Claude-Projekt (claude/n4s-apps-changelog.md). Di
 | 28.11.2026 | 2.44.1 | Übersicht: Stehen keine App-Updates an, führt ein Klick auf die Kachel „App-Updates“ jetzt den Abgleich mit dem Katalog durch (danach zurück zur Übersicht mit Meldung). |
 | 28.11.2026 | 2.44.2 | Übersicht: Beschriftung der Kachel „App-Updates“ wieder ohne den Zusatz „(jetzt abgleichen)“; der Klick gleicht weiterhin ab (Hinweis nur noch als Tooltip). |
 | 28.11.2026 | 2.44.3 | Übersicht: Kachel „Version“ ohne neue Version öffnet keinen Dialog mehr; der Klick prüft direkt auf eine neue Version (wie bei „App-Updates“). Bei neuer Version bleibt der Dialog mit „Jetzt aktualisieren“. |
+| 28.11.2026 | 2.44.4 | Übersicht: Die Box „Sicherheit“ zeigt sechs statt sieben Einträge; die Liste der Aktivitäten behält ihre bisherige Größe (der frei gewordene Platz einer Zeile bleibt unter der Liste). |
