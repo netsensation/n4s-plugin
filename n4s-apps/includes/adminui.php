@@ -225,7 +225,12 @@ function n4s_apps_tab_overview() {
 		echo '<button type="button" class="n4s-stat warn" data-n4s-dlg="n4s-upd-dlg" aria-haspopup="dialog"><b>' . esc_html( (string) $upd ) . '</b><span>' . esc_html( n4s_t( 'App-Updates', 'App updates' ) ) . '</span></button>';
 		n4s_apps_ui_update_dialog();
 	} else {
-		echo n4s_apps_ui_stat( '0', n4s_t( 'App-Updates', 'App updates' ), '', $pg( 'n4s-apps' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+		if ( ! empty( $f['apps'] ) && function_exists( 'n4s_apps_can_catalog' ) && n4s_apps_can_catalog() && function_exists( 'n4s_apps_update_sources' ) && n4s_apps_update_sources() ) {
+			n4s_apps_form_head( 'n4s_catalog_check', false, 'display:contents' ); // Klick = Abgleich mit dem Katalog.
+			echo '<input type="hidden" name="back" value="n4s"><button type="submit" class="n4s-stat" title="' . esc_attr( n4s_t( 'Klicken, um jetzt abzugleichen', 'Click to sync now' ) ) . '"><b>0</b><span>' . esc_html( n4s_t( 'App-Updates (jetzt abgleichen)', 'App updates (sync now)' ) ) . '</span></button></form>';
+		} else {
+			echo n4s_apps_ui_stat( '0', n4s_t( 'App-Updates', 'App updates' ), '', $pg( 'n4s-apps' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+		}
 	}
 	echo n4s_apps_ui_stat( ! empty( $f['security'] ) ? (string) $locks : '–', n4s_t( 'Aktive Sperren', 'Active locks' ), $locks ? 'warn' : '', $pg( ! empty( $f['security'] ) ? 'n4s-security' : 'n4s-features' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 	echo '</div>';
