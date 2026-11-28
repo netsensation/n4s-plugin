@@ -457,9 +457,10 @@ add_action(
 			n4s_apps_deny();
 		}
 		n4s_apps_verify( 'n4s_catalog_check' );
+		$back = ( isset( $_POST['back'] ) && 'n4s' === $_POST['back'] ) ? 'n4s' : 'n4s-apps'; // phpcs:ignore WordPress.Security -- feste Auswahl, Nonce geprüft.
 		if ( ! n4s_apps_update_sources() ) {
 			n4s_apps_notice( 'error', n4s_t( 'Keine App hat eine Update-Quelle (Dateikopf „Update URI:“).', 'No app has an update source ("Update URI:" in the file header).' ) );
-			n4s_apps_back( false, 'n4s-apps' );
+			n4s_apps_back( false, $back );
 		}
 		$r = n4s_apps_updates( true );
 		if ( $r['errors'] ) {
@@ -468,7 +469,7 @@ add_action(
 			$n = count( n4s_apps_pending_updates( false, true ) );
 			n4s_apps_notice( 'success', $n ? sprintf( n4s_t( '%d App-Update(s) verfügbar.', '%d app update(s) available.' ), $n ) : n4s_t( 'Alle Apps mit Update-Quelle sind aktuell.', 'All apps with an update source are up to date.' ), false );
 		}
-		n4s_apps_back( false, 'n4s-apps' );
+		n4s_apps_back( false, $back );
 	}
 );
 
