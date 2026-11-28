@@ -944,7 +944,8 @@ function n4s_sec_render() {
 	echo '</div>';
 
 	echo '<h2>' . esc_html( n4s_sec_t( 'Einstellungen' ) ) . '</h2>';
-	echo '<form method="post">';
+	n4s_apps_unsaved_script();
+	echo '<form method="post" data-n4s-warn>';
 	wp_nonce_field( 'n4s_sec' );
 	echo '<input type="hidden" name="n4s_sec_action" value="save">';
 	echo '<h3>' . esc_html( n4s_sec_t( 'Anmeldeschutz' ) ) . '</h3><div class="n4s-card">';

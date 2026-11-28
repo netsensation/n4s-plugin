@@ -1105,7 +1105,8 @@ if ( is_admin() ) {
 		echo '<p style="margin:0"><a class="button button-primary" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=n4s_maint_toggle' ), 'n4s_maint_toggle' ) ) . '">' . esc_html( $c['active'] ? n4s_t( 'Wartung beenden', 'End maintenance' ) : n4s_t( 'Wartung jetzt einschalten', 'Switch maintenance on now' ) ) . '</a> ';
 		echo '<span class="description">' . esc_html( n4s_t( 'Auch über den Eintrag „Wartung“ in der Admin-Leiste oben.', 'Also via the "Maintenance" entry in the admin bar at the top.' ) ) . '</span></p></div>';
 
-		n4s_apps_form_head( 'n4s_maint_save', false, 'display:block' );
+		n4s_apps_unsaved_script();
+		n4s_apps_form_head( 'n4s_maint_save', false, 'display:block', 'data-n4s-warn' );
 		// Anlass und Seiten
 		echo '<h3>' . esc_html( n4s_t( 'Anlass und Wartungsseiten', 'Purpose and maintenance pages' ) ) . '</h3><div class="n4s-card"><p class="description" style="margin-top:0">' . esc_html( n4s_t( 'Jeder Anlass hat eine eigene Seite, die im Seitenbaukasten gepflegt wird. Gezeigt wird die Seite des gewählten Anlasses. „Bald verfügbar“ antwortet mit Status 200, die anderen mit 503 (Suchmaschinen behalten die Seiten).', 'Each purpose has its own page, edited in the page builder. The page of the selected purpose is shown. "Coming soon" answers with status 200, the others with 503 (search engines keep the pages).' ) ) . '</p>';
 		$pages = get_pages( array( 'post_status' => 'publish,draft,private,pending,future', 'sort_column' => 'post_title' ) );
