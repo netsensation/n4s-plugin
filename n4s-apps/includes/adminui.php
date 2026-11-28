@@ -94,6 +94,32 @@ function n4s_apps_ui_status( $on, $title, $desc, $page ) {
 	return '<a class="n4s-set n4s-linkrow" href="' . esc_url( admin_url( 'admin.php?page=' . $page ) ) . '"><div><b>' . esc_html( $title ) . '</b><small>' . esc_html( $desc ) . '</small></div><span class="n4s-pill ' . ( $on ? 'g' : 'x' ) . '">' . esc_html( $on ? n4s_t( 'an', 'on' ) : n4s_t( 'aus', 'off' ) ) . '</span></a>';
 }
 
+/** Dialog der Übersicht: verfügbare App-Updates einzeln oder alle installieren. */
+function n4s_apps_ui_update_dialog() {
+	$pend = (array) n4s_apps_pending_updates( false, true );
+	$src  = n4s_apps_update_sources();
+	if ( ! $pend ) {
+		return;
+	}
+	$ok = (bool) n4s_apps_trusted_keys();
+	echo '<dialog id="n4s-upd-dlg" class="n4s-dlg"><h3 style="margin:0 0 4px">' . esc_html( n4s_t( 'App-Updates', 'App updates' ) ) . '</h3>';
+	echo '<p class="description" style="margin:0 0 10px">' . esc_html( sprintf( n4s_t( '%d Update(s) verfügbar.', '%d update(s) available.' ), count( $pend ) ) ) . '</p>';
+	if ( ! $ok ) {
+		echo '<p style="color:#b32d2e;margin:0 0 10px">' . esc_html( n4s_t( 'Kein vertrauenswürdiger Schlüssel hinterlegt: Updates sind nicht möglich.', 'No trusted key stored: updates are not possible.' ) ) . '</p>';
+	}
+	foreach ( $pend as $slug => $u ) {
+		$cur  = isset( $src[ $slug ]['version'] ) && $src[ $slug ]['version'] ? $src[ $slug ]['version'] : '–';
+		$name = ! empty( $u['name'] ) ? $u['name'] : $slug;
+		echo '<div class="n4s-set"><div><b>' . esc_html( $name ) . '</b><small>' . esc_html( $cur . ' → ' . $u['version'] ) . '</small></div><div class="n4s-ctl">';
+		n4s_apps_post_form( 'n4s_app_catalog_update', array( 'slug' => $slug, 'back' => 'n4s' ), n4s_t( 'Aktualisieren', 'Update' ), 'button', '', ! $ok );
+		echo '</div></div>';
+	}
+	echo '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">';
+	n4s_apps_post_form( 'n4s_app_catalog_update_all', array( 'back' => 'n4s' ), n4s_t( 'Alle aktualisieren', 'Update all' ), 'button button-primary', '', ! $ok );
+	echo '<button type="button" class="button" id="n4s-upd-close">' . esc_html( n4s_t( 'Abbrechen', 'Cancel' ) ) . '</button></div></dialog>';
+	echo '<script>(function(){var d=document.getElementById("n4s-upd-dlg"),o=document.getElementById("n4s-upd-open"),c=document.getElementById("n4s-upd-close");if(!d||!o||!d.showModal)return;o.addEventListener("click",function(){d.showModal()});c.addEventListener("click",function(){d.close()});d.addEventListener("click",function(e){if(e.target===d)d.close()})})();</script>';
+}
+
 /** Tab Übersicht. */
 function n4s_apps_tab_overview() {
 	n4s_apps_refresh_updates();
@@ -154,7 +180,12 @@ function n4s_apps_tab_overview() {
 	echo n4s_apps_ui_stat( $active . ' / ' . count( $keys ), n4s_t( 'Funktionen aktiv', 'Features active' ), 'ok', $pg( 'n4s-features' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 	echo n4s_apps_ui_stat( $cactive . ' / ' . $ctotal, n4s_t( 'Customize-Funktionen aktiv', 'Customize features active' ), 'ok', $pg( 'n4s-theme' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 	echo n4s_apps_ui_stat( $apps_on . ' / ' . $apps, n4s_t( 'Apps aktiv', 'Apps active' ), '', $pg( 'n4s-apps' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
-	echo n4s_apps_ui_stat( (string) $upd, n4s_t( 'App-Updates', 'App updates' ), $upd ? 'warn' : '', $pg( 'n4s-apps' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+	if ( $upd ) {
+		echo '<button type="button" class="n4s-stat warn" id="n4s-upd-open" aria-haspopup="dialog"><b>' . esc_html( (string) $upd ) . '</b><span>' . esc_html( n4s_t( 'App-Updates', 'App updates' ) ) . '</span></button>';
+		n4s_apps_ui_update_dialog();
+	} else {
+		echo n4s_apps_ui_stat( '0', n4s_t( 'App-Updates', 'App updates' ), '', $pg( 'n4s-apps' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+	}
 	echo n4s_apps_ui_stat( ! empty( $f['security'] ) ? (string) $locks : '–', n4s_t( 'Aktive Sperren', 'Active locks' ), $locks ? 'warn' : '', $pg( ! empty( $f['security'] ) ? 'n4s-security' : 'n4s-features' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 	echo '</div>';
 
@@ -256,7 +287,7 @@ function n4s_apps_ui_css() {
 .n4s-ui .n4s-set .n4s-ctl{flex:none;display:flex;align-items:center;gap:6px;margin-left:auto}
 .n4s-ui .n4s-set .n4s-extra{margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .n4s-ui .n4s-swform{margin:0;display:inline-flex}
-.n4s-ui a.n4s-stat{color:inherit;text-decoration:none;display:block}.n4s-ui a.n4s-stat:hover{border-color:#5b4bdb;box-shadow:0 1px 4px rgba(91,75,219,.15)}
+.n4s-ui button.n4s-stat{font:inherit;color:inherit;text-align:left;cursor:pointer;display:block}.n4s-ui button.n4s-stat:hover{border-color:#5b4bdb}.n4s-ui .n4s-dlg{border:1px solid #e3e6ee;border-radius:12px;padding:20px;width:min(520px,92vw);color:#1d2433}.n4s-ui .n4s-dlg::backdrop{background:rgba(20,24,40,.45)}.n4s-ui a.n4s-stat{color:inherit;text-decoration:none;display:block}.n4s-ui a.n4s-stat:hover{border-color:#5b4bdb;box-shadow:0 1px 4px rgba(91,75,219,.15)}
 .n4s-ui .n4s-swtable{border:0!important;background:transparent!important;box-shadow:none!important}
 .n4s-ui .n4s-swtable thead{display:none}
 .n4s-ui .n4s-swtable tbody{display:block;background:#fff;border:1px solid #e3e6ee;border-radius:12px;padding:0 20px}

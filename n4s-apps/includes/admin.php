@@ -589,15 +589,16 @@ add_action(
 			n4s_apps_deny();
 		}
 		n4s_apps_verify( 'n4s_app_catalog_update' );
+		$back = ( isset( $_POST['back'] ) && 'n4s' === $_POST['back'] ) ? 'n4s' : ''; // phpcs:ignore WordPress.Security -- nur feste Auswahl, Nonce in n4s_apps_verify geprüft.
 		$slug    = isset( $_POST['slug'] ) ? sanitize_key( wp_unslash( $_POST['slug'] ) ) : '';
 		$pending = n4s_apps_pending_updates( false, true );
 		if ( ! isset( $pending[ $slug ] ) ) {
 			n4s_apps_notice( 'error', n4s_t( 'Kein Update bekannt. Bitte „Updates jetzt prüfen“ ausführen.', 'No update known. Please run "Check for updates".' ) );
-			n4s_apps_back();
+			n4s_apps_back( false, $back );
 		}
 		$r = n4s_apps_catalog_apply( $pending[ $slug ], 'update' );
 		n4s_apps_notice( is_wp_error( $r ) ? 'error' : 'success', is_wp_error( $r ) ? $r->get_error_message() : n4s_t( 'App aktualisiert: ', 'App updated: ' ) . $r['name'] . ' (' . $r['version'] . ')' );
-		n4s_apps_back();
+		n4s_apps_back( false, $back );
 	}
 );
 
@@ -609,9 +610,10 @@ add_action(
 			n4s_apps_deny();
 		}
 		n4s_apps_verify( 'n4s_app_catalog_update_all' );
+		$back = ( isset( $_POST['back'] ) && 'n4s' === $_POST['back'] ) ? 'n4s' : ''; // phpcs:ignore WordPress.Security -- nur feste Auswahl, Nonce in n4s_apps_verify geprüft.
 		if ( ! n4s_apps_pending_updates( false, true ) ) {
 			n4s_apps_notice( 'error', n4s_t( 'Kein Update bekannt. Bitte „Updates jetzt prüfen“ ausführen.', 'No update known. Please run "Check for updates".' ) );
-			n4s_apps_back();
+			n4s_apps_back( false, $back );
 		}
 		$r    = n4s_apps_update_all();
 		$done = array();
@@ -627,7 +629,7 @@ add_action(
 		} else {
 			n4s_apps_notice( 'success', sprintf( n4s_t( '%d Apps aktualisiert: ', '%d apps updated: ' ), count( $done ) ) . implode( ', ', $done ) );
 		}
-		n4s_apps_back();
+		n4s_apps_back( false, $back );
 	}
 );
 
@@ -945,7 +947,7 @@ function n4s_apps_unsaved_script() {
 	}
 	$done = true;
 	$msg  = n4s_t( 'Es gibt nicht gespeicherte Änderungen. Seite wirklich verlassen?', 'There are unsaved changes. Really leave this page?' );
-	$hint = n4s_t( 'Nicht gespeicherte Änderungen – bitte „Speichern“ wählen.', 'Unsaved changes – please click "Save".' );
+	$hint = n4s_t( 'Nicht gespeicherte Änderungen – bitte unten „Speichern“ wählen.', 'Unsaved changes – please click "Save" below.' );
 	echo '<style>.n4s-unsaved{display:none;position:sticky;top:40px;z-index:99990;margin:8px 0;padding:8px 12px;background:#fcf3cf;border:1px solid #dba617;border-left-width:4px;border-radius:3px;max-width:900px}.n4s-unsaved.on{display:block}</style>';
 	echo '<script>(function(){var M=' . wp_json_encode( $msg ) . ',H=' . wp_json_encode( $hint ) . ',d=false,b=null;'
 		. 'function mark(e){var f=e.target.closest&&e.target.closest("form[data-n4s-warn]");if(!f)return;d=true;if(!b){b=document.createElement("div");b.className="n4s-unsaved on";b.setAttribute("role","status");b.textContent=H;f.parentNode.insertBefore(b,f)}b.classList.add("on")}'
