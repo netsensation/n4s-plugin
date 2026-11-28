@@ -147,7 +147,7 @@ function n4s_apps_ui_plugin_dialog( $newer ) {
 function n4s_apps_tab_overview() {
 	n4s_apps_refresh_updates();
 	$f      = n4s_features();
-	$keys   = array( 'apps', 'security', 'snippets', 'maintenance', 'theme', 'mcp' ); // wie im Tab Funktionen (die weiteren Funktionen stehen im Tab Customize)
+	$keys   = array( 'apps', 'security', 'snippets', 'maintenance', 'backup', 'theme', 'mcp' ); // wie im Tab Funktionen (die weiteren Funktionen stehen im Tab Customize)
 	$active = 0;
 	foreach ( $keys as $k ) {
 		$active += empty( $f[ $k ] ) ? 0 : 1;
@@ -245,6 +245,15 @@ function n4s_apps_tab_overview() {
 		}
 	}
 	echo n4s_apps_ui_status( ! empty( $f['snippets'] ), 'Snippets', ! empty( $f['snippets'] ) ? sprintf( n4s_t( '%1$d von %2$d Snippets aktiv', '%1$d of %2$d snippets active' ), $sn_on, $sn_all ) : $off, ! empty( $f['snippets'] ) ? 'n4s-snippets' : 'n4s-features' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	if ( ! empty( $f['backup'] ) && function_exists( 'n4s_bk_sets' ) ) {
+		$bs    = n4s_bk_sets();
+		$bl    = $bs ? reset( $bs ) : null;
+		$bjob  = n4s_bk_running();
+		$btxt  = $bjob ? n4s_t( 'Auftrag läuft', 'Job running' ) : ( $bl ? n4s_t( 'Letzte Sicherung: ', 'Last backup: ' ) . wp_date( 'd.m.Y H:i', (int) $bl['time'] ) : n4s_t( 'Noch keine Sicherung', 'No backup yet' ) );
+		echo n4s_apps_ui_status( (bool) $bl, 'Backup', $btxt, 'n4s-backup' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	} else {
+		echo n4s_apps_ui_status( false, 'Backup', $off, 'n4s-features' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	}
 	if ( ! empty( $f['maintenance'] ) && function_exists( 'n4s_maint_state' ) ) {
 		$ms   = n4s_maint_state();
 		$mtxt = $ms['active'] ? n4s_t( 'Wartung läuft', 'Maintenance is on' ) : ( $ms['scheduled'] ? n4s_t( 'Wartung geplant', 'Maintenance scheduled' ) : n4s_t( 'Wartung aus', 'Maintenance is off' ) );
