@@ -1211,13 +1211,6 @@ N4SJS;
 			echo '<tr><td><label><input type="checkbox" name="on[' . esc_attr( $k ) . ']" value="1"' . checked( ! empty( $o['on'][ $k ] ), true, false ) . '> ' . esc_html( ! empty( $o['on'][ $k ] ) ? n4s_t( 'an', 'on' ) : n4s_t( 'aus', 'off' ) ) . '</label></td><td><strong>' . esc_html( $m[0] ) . '</strong><br><span class="description">' . esc_html( $m[1] ) . '</span></td></tr>';
 		}
 		echo '</tbody></table></div>';
-		if ( array_filter( (array) $o['on'] ) ) { // zweiter Button nur, wenn unten Einstellungen stehen
-			echo '<p style="margin:10px 0 16px">';
-			submit_button( n4s_t( 'Speichern', 'Save' ), 'primary', 'submit-top', false );
-			echo ' <span class="description">' . esc_html( n4s_t( 'Nach dem Speichern erscheinen unten die Einstellungen der eingeschalteten Funktionen.', 'After saving, the settings of the switched-on features appear below.' ) ) . '</span></p>';
-		} else {
-			echo '<p class="description" style="margin:10px 0 16px">' . esc_html( n4s_t( 'Funktion einschalten und speichern: Danach erscheinen hier die Einstellungen.', 'Switch a feature on and save: its settings then appear here.' ) ) . '</p>';
-		}
 
 		$render = function ( $key, $body ) use ( $o, $mods ) {
 			if ( empty( $o['on'][ $key ] ) ) {
