@@ -375,17 +375,18 @@ function n4s_theme_bar_html( $which ) {
 			. 'var r=t&&(t.querySelector(".footer--row-inner")||t);if(r){f.style.setProperty("--n4s-bar-bg-auto",bg(r));f.style.setProperty("--n4s-bar-tx-auto",getComputedStyle(r).color)}}'
 			. 'pin(document.querySelector(".n4s-bar-header"),true);pin(document.querySelector(".n4s-bar-footer"),false)});'
 			. 'function pin(b,top){if(!b||!b.hasAttribute("data-n4s-sticky"))return;var s=document.createElement("div");s.className="n4s-bar-spacer";s.setAttribute("aria-hidden","true");b.parentNode.insertBefore(s,b);'
-			. 'var th=top?document.querySelector("header.header,#main-header,#masthead,header[role=banner],.elementor-location-header"):null,mine=[],raf=0,ph=top&&th&&b.hasAttribute("data-n4s-pinhdr"),mode="",hs=null;'
+			. 'var th=top?findHdr():null,raf=0,ph=top&&th&&b.hasAttribute("data-n4s-pinhdr"),hs=null,mine=[];'
+			. 'function findHdr(){var l=["header.header","#main-header","#masthead","header[role=banner]",".elementor-location-header","header.wp-block-template-part",".n4s-header",".site-header","body>header","#site-header"];for(var i=0;i<l.length;i++){var e=document.querySelector(l[i]);if(e&&!e.closest(".n4s-bar"))return e}var a=[].slice.call(document.querySelectorAll("header"));for(i=0;i<a.length;i++){if(!a[i].closest("main,article,aside,footer,section,.n4s-bar"))return a[i]}return null}'
 			. 'function cand(){return [].slice.call(th.querySelectorAll("[class*=stuck],[class*=sticky],[class*=fixed],.header--row,.hfg-slot,.header-main"))}'
-			. 'function fit(){var ab=document.getElementById("wpadminbar"),abh=top&&ab&&getComputedStyle(ab).position==="fixed"?ab.offsetHeight:0;b.style.position="fixed";b.style.left="0";b.style.right="0";b.style.zIndex="99990";b.style[top?"top":"bottom"]=(top?abh:0)+"px";var h=b.offsetHeight;s.style.height=h+"px";'
+			. 'function fit(r){var ab=document.getElementById("wpadminbar"),abh=top&&ab&&getComputedStyle(ab).position==="fixed"?ab.offsetHeight:0;b.style.position="fixed";b.style.left="0";b.style.right="0";b.style.zIndex="99990";b.style[top?"top":"bottom"]=(top?abh:0)+"px";var h=b.offsetHeight;s.style.height=h+"px";'
 			. 'if(!th)return;var off=abh+h;'
-			. 'if(ph){if(!mode){var a=th.parentElement,fx=false;while(a&&a!==document.documentElement){var o=getComputedStyle(a);if(/(auto|scroll|hidden|clip)/.test(o.overflowX+o.overflowY)){fx=true;break}a=a.parentElement}mode=fx?"fixed":"sticky";if(fx){hs=document.createElement("div");hs.className="n4s-bar-spacer";hs.setAttribute("aria-hidden","true");th.parentNode.insertBefore(hs,th)}}'
-			. 'if(mode==="fixed"&&hs){hs.style.height=th.offsetHeight+"px"}'
-			. 'var st=function(k,v){th.style.setProperty(k,v,"important")};st("position",mode);st("top",off+"px");st("z-index","99980");if(mode==="fixed"){st("left","0");st("right","0")}'
+			. 'if(ph){if(!hs){hs=document.createElement("div");hs.className="n4s-bar-spacer";hs.setAttribute("aria-hidden","true");th.parentNode.insertBefore(hs,th);r=true}'
+			. 'if(r){th.style.setProperty("position","static","important");th.style.setProperty("top","auto","important");hs.style.height="0px";hs.style.height=th.offsetHeight+"px"}'
+			. 'var q=hs.getBoundingClientRect(),st=function(k,v){th.style.setProperty(k,v,"important")};st("position","fixed");st("top",off+"px");st("left",q.left+"px");st("width",q.width+"px");st("right","auto");st("z-index","99980");'
 			. 'cand().forEach(function(e){var p=getComputedStyle(e).position;if(p==="fixed"||p==="sticky"){e.style.setProperty("position","relative","important");e.style.setProperty("top","auto","important")}});return}'
 			. 'var c=[th].concat(cand());'
 			. 'c.forEach(function(e){var p=getComputedStyle(e).position,i=mine.indexOf(e);if(p==="fixed"||p==="sticky"){var w=off+"px";if(e.style.top!==w)e.style.setProperty("top",w,"important");if(i<0)mine.push(e)}else if(i>=0){e.style.removeProperty("top");mine.splice(i,1)}})}'
-			. 'function go(){if(!raf)raf=requestAnimationFrame(function(){raf=0;fit()})}fit();window.addEventListener("resize",go);if(top&&th)window.addEventListener("scroll",go,{passive:true});window.addEventListener("load",fit)}</script>';
+			. 'function go(){if(!raf)raf=requestAnimationFrame(function(){raf=0;fit(false)})}function rs(){fit(true)}fit(true);window.addEventListener("resize",rs);if(top&&th)window.addEventListener("scroll",go,{passive:true});window.addEventListener("load",rs)}</script>';
 	}
 	return $out . '<div class="n4s-bar ' . ( $hdr ? 'n4s-bar-header' : 'n4s-bar-footer' ) . '"' . ( $style ? ' style="' . esc_attr( $style ) . '"' : '' ) . ( $hdr ? '' : ' data-n4s-move' ) . ( ! empty( $o['sticky'] ) ? ' data-n4s-sticky="1"' : '' ) . ( $hdr && ! empty( $o['sticky'] ) && ! empty( $o['pinhdr'] ) ? ' data-n4s-pinhdr="1"' : '' ) . '><div class="n4s-bar-inner" style="justify-content:' . $just[ $al ] . '">' . $menu . '</div></div>';
 }
