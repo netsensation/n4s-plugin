@@ -41,11 +41,6 @@ function n4s_apps_can_files() {
 	return ( current_user_can( 'install_plugins' ) || current_user_can( 'edit_pages' ) ) && ! ( defined( 'DISALLOW_FILE_MODS' ) && DISALLOW_FILE_MODS );
 }
 
-/** Plugin n4s Apps selbst aktualisieren (ZIP): nur mit Plugin-Installationsrecht. */
-function n4s_apps_can_plugin() {
-	return current_user_can( 'install_plugins' ) && ! ( defined( 'DISALLOW_FILE_MODS' ) && DISALLOW_FILE_MODS );
-}
-
 /** Einsehen: Administratoren und Redakteure. */
 function n4s_apps_can_view() {
 	return current_user_can( 'manage_options' ) || current_user_can( 'edit_pages' );
@@ -366,66 +361,6 @@ add_action(
 		}
 		update_option( 'n4s_apps_disabled', array_values( array_unique( $list ) ) );
 		n4s_apps_back();
-	}
-);
-
-/** Plugin n4s Apps selbst per ZIP aktualisieren (nur höhere Version). */
-add_action(
-	'admin_post_n4s_self_update',
-	function () {
-		if ( ! n4s_apps_can_plugin() ) {
-			n4s_apps_deny();
-		}
-		n4s_apps_verify( 'n4s_self_update' );
-
-		$f = n4s_apps_read_upload( 'n4s_zip', 5242880 );
-		if ( ! is_array( $f ) ) {
-			n4s_apps_notice( 'error', $f );
-			n4s_apps_back( false, 'n4s' );
-		}
-		$info = n4s_apps_inspect_zip( $f['tmp_name'] );
-		if ( ! is_array( $info ) ) {
-			n4s_apps_notice( 'error', $info );
-			n4s_apps_back( false, 'n4s' );
-		}
-		if ( version_compare( $info['version'], N4S_APPS_VERSION, '<=' ) ) {
-			n4s_apps_notice( 'error', n4s_t(
-				'Version ' . $info['version'] . ' ist nicht neuer als die installierte ' . N4S_APPS_VERSION . '. Es wurde nichts verändert.',
-				'Version ' . $info['version'] . ' is not newer than the installed ' . N4S_APPS_VERSION . '. Nothing was changed.'
-			) );
-			n4s_apps_back( false, 'n4s' );
-		}
-
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/misc.php';
-		require_once ABSPATH . 'wp-admin/includes/plugin.php';
-		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
-
-		if ( ! WP_Filesystem() ) {
-			n4s_apps_notice( 'error', n4s_t( 'Das Dateisystem verlangt Zugangsdaten (FTP). Bitte über Plugins → Installieren → Hochladen aktualisieren.', 'The filesystem requires credentials (FTP). Please update via Plugins → Add New → Upload.' ) );
-			n4s_apps_back( false, 'n4s' );
-		}
-		$tmp = wp_tempnam( 'n4s-apps.zip' );
-		if ( ! $tmp || ! copy( $f['tmp_name'], $tmp ) ) {
-			n4s_apps_notice( 'error', n4s_t( 'Temporäre Datei konnte nicht angelegt werden.', 'Temporary file could not be created.' ) );
-			n4s_apps_back( false, 'n4s' );
-		}
-
-		$skin     = new Automatic_Upgrader_Skin();
-		$upgrader = new Plugin_Upgrader( $skin );
-		$result   = $upgrader->install( $tmp, array( 'overwrite_package' => true ) );
-		if ( file_exists( $tmp ) ) {
-			unlink( $tmp );
-		}
-
-		if ( is_wp_error( $result ) || ! $result ) {
-			$why = is_wp_error( $result ) ? $result->get_error_message() : implode( ' ', array_map( 'wp_strip_all_tags', $skin->get_upgrade_messages() ) );
-			n4s_apps_notice( 'error', n4s_t( 'Update fehlgeschlagen. ', 'Update failed. ' ) . $why );
-		} else {
-			$now = get_file_data( N4S_APPS_DIR . 'n4s-apps.php', array( 'v' => 'Version' ) );
-			n4s_apps_notice( 'success', n4s_t( 'n4s Apps aktualisiert auf Version ' . $now['v'] . '. Eigene Apps sind unverändert.', 'n4s Apps updated to version ' . $now['v'] . '. Custom apps are unchanged.' ), false );
-		}
-		n4s_apps_back( false, 'n4s' );
 	}
 );
 
@@ -1053,53 +988,6 @@ function n4s_apps_tab_customize() {
 		n4s_theme_render();
 	} else {
 		echo '<p class="description">' . esc_html( n4s_t( 'WP-Customize ist ausgeschaltet (Tab Funktionen). Eingeschaltet erscheinen hier Menüs, Farbschemen und Seitengestaltung.', 'WP-Customize is switched off (Features tab). When switched on, menus, color schemes and page design appear here.' ) ) . '</p>';
-	}
-}
-
-/** Plugin-Update (WordPress/GitHub und manuell per ZIP), im Tab Funktionen. */
-function n4s_apps_update_section() {
-	$can = n4s_apps_can_plugin();
-	if ( current_user_can( 'update_plugins' ) ) {
-		echo '<div class="n4s-card"><p>' . esc_html( n4s_t( 'Installierte Version: ', 'Installed version: ' ) ) . '<strong>' . esc_html( N4S_APPS_VERSION ) . '</strong></p>';
-
-		/* Automatisch über WordPress (GitHub) */
-		$r = n4s_apps_gh_release();
-		echo '<h3>' . esc_html( n4s_t( 'Über WordPress-Updates (GitHub)', 'Via WordPress updates (GitHub)' ) ) . '</h3><p>';
-		echo esc_html( n4s_t( 'Quelle: ', 'Source: ' ) ) . '<code>github.com/' . esc_html( N4S_APPS_GITHUB_REPO ) . '</code> (' . esc_html( n4s_t( 'Release-Datei ', 'release file ' ) . N4S_APPS_ASSET ) . '). ';
-		if ( ! empty( $r['error'] ) ) {
-			echo '<span style="color:#b32d2e">' . esc_html( $r['error'] ) . '</span>';
-		} elseif ( version_compare( $r['version'], N4S_APPS_VERSION, '>' ) ) {
-			$base = plugin_basename( N4S_APPS_FILE );
-			$ut   = get_site_transient( 'update_plugins' );
-			echo '<strong>' . esc_html( n4s_t( 'Neue Version verfügbar: ', 'New version available: ' ) . $r['version'] ) . '</strong>';
-			if ( $ut && isset( $ut->response[ $base ] ) ) {
-				echo ' <a class="button button-primary" href="' . esc_url( wp_nonce_url( self_admin_url( 'update.php?action=upgrade-plugin&n4s_ret=1&plugin=' . rawurlencode( $base ) ), 'upgrade-plugin_' . $base ) ) . '">' . esc_html( n4s_t( 'Jetzt aktualisieren', 'Update now' ) ) . '</a>';
-			} else {
-				echo ' <span class="description">' . esc_html( n4s_t( '(zum Aktualisieren bitte „Jetzt prüfen“ klicken)', '(click "Check now" to update)' ) ) . '</span>';
-			}
-		} else {
-			echo esc_html( n4s_t( 'Neueste Version: ', 'Latest version: ' ) . $r['version'] . n4s_t( ' (aktuell)', ' (up to date)' ) );
-		}
-		if ( ! empty( $r['checked'] ) ) {
-			echo ' <span class="description">' . esc_html( n4s_t( 'Geprüft: ', 'Checked: ' ) . wp_date( 'd.m.Y H:i', $r['checked'] ) ) . '</span>';
-		}
-		echo '</p><p>';
-		n4s_apps_post_form( 'n4s_gh_check', array(), n4s_t( 'Jetzt prüfen', 'Check now' ) );
-		echo '</p><p class="description">' . esc_html( n4s_t(
-			'Das Update erscheint wie bei jedem anderen Plugin unter Plugins und Dashboard → Aktualisierungen; automatische Updates lassen sich dort einschalten. Das ZIP wird vor der Installation geprüft.',
-			'The update appears like for any other plugin under Plugins and Dashboard → Updates, where automatic updates can be enabled. The ZIP is checked before installation.'
-		) ) . '</p>';
-	}
-
-	if ( current_user_can( 'update_plugins' ) ) {
-		echo '</div>';
-	}
-	if ( $can ) {
-		/* Manuell per ZIP */
-		echo '<div class="n4s-card"><h3>' . esc_html( n4s_t( 'Manuell per ZIP', 'Manually via ZIP' ) ) . '</h3>';
-		echo '<p>' . esc_html( n4s_t( 'Lade das neue Plugin-ZIP (n4s-apps-plugin.zip) hoch. Es wird nur eine neuere Version installiert; das Plugin bleibt aktiv, eigene Apps bleiben erhalten.', 'Upload the new plugin ZIP (n4s-apps-plugin.zip). Only a newer version is installed; the plugin stays active and custom apps are kept.' ) ) . '</p>';
-		n4s_apps_upload_form( 'n4s_self_update', array(), 'n4s_zip', '.zip', n4s_t( 'Plugin aktualisieren', 'Update plugin' ) );
-		echo '</div>';
 	}
 }
 

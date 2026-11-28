@@ -116,8 +116,43 @@ function n4s_apps_ui_update_dialog() {
 	}
 	echo '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">';
 	n4s_apps_post_form( 'n4s_app_catalog_update_all', array( 'back' => 'n4s' ), n4s_t( 'Alle aktualisieren', 'Update all' ), 'button button-primary', '', ! $ok );
-	echo '<button type="button" class="button" id="n4s-upd-close">' . esc_html( n4s_t( 'Abbrechen', 'Cancel' ) ) . '</button></div></dialog>';
-	echo '<script>(function(){var d=document.getElementById("n4s-upd-dlg"),o=document.getElementById("n4s-upd-open"),c=document.getElementById("n4s-upd-close");if(!d||!o||!d.showModal)return;o.addEventListener("click",function(){d.showModal()});c.addEventListener("click",function(){d.close()});d.addEventListener("click",function(e){if(e.target===d)d.close()})})();</script>';
+	echo '<button type="button" class="button" data-n4s-dlg-close>' . esc_html( n4s_t( 'Abbrechen', 'Cancel' ) ) . '</button></div></dialog>';
+	n4s_apps_ui_dialog_script();
+}
+
+/** Skript für die Dialoge der Übersicht (einmal): Kacheln mit data-n4s-dlg öffnen, Schaltflächen mit data-n4s-dlg-close und Klick daneben schließen. */
+function n4s_apps_ui_dialog_script() {
+	static $done = false;
+	if ( $done ) {
+		return;
+	}
+	$done = true;
+	echo '<script>(function(){document.addEventListener("click",function(e){var o=e.target.closest&&e.target.closest("[data-n4s-dlg]");if(o){var d=document.getElementById(o.getAttribute("data-n4s-dlg"));if(d&&d.showModal)d.showModal();return}var c=e.target.closest&&e.target.closest("[data-n4s-dlg-close]");if(c){c.closest("dialog").close();return}if(e.target.tagName==="DIALOG")e.target.close()})})();</script>';
+}
+
+/** Dialog der Übersicht für das Plugin selbst: Update über WordPress (GitHub) oder Prüfung auf neue Version. */
+function n4s_apps_ui_plugin_dialog( $newer ) {
+	$base = plugin_basename( N4S_APPS_FILE );
+	$r    = $newer ? array() : n4s_apps_gh_release();
+	echo '<dialog id="n4s-plg-dlg" class="n4s-dlg"><h3 style="margin:0 0 4px">n4s Apps</h3>';
+	echo '<p class="description" style="margin:0 0 10px">' . esc_html( n4s_t( 'Installierte Version: ', 'Installed version: ' ) . N4S_APPS_VERSION ) . '</p>';
+	if ( $newer ) {
+		echo '<div class="n4s-set"><div><b>' . esc_html( n4s_t( 'Neue Version verfügbar', 'New version available' ) ) . '</b><small>' . esc_html( N4S_APPS_VERSION . ' → ' . $newer ) . '</small></div></div>';
+		echo '<p class="description" style="margin:10px 0 0">' . esc_html( n4s_t( 'Das Update wird von WordPress installiert (Quelle: GitHub). Das ZIP wird vorher geprüft, das Plugin bleibt aktiv, eigene Apps bleiben erhalten.', 'WordPress installs the update (source: GitHub). The ZIP is checked first, the plugin stays active and your own apps are kept.' ) ) . '</p>';
+		echo '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><a class="button button-primary" href="' . esc_url( wp_nonce_url( self_admin_url( 'update.php?action=upgrade-plugin&n4s_ret=1&plugin=' . rawurlencode( $base ) ), 'upgrade-plugin_' . $base ) ) . '">' . esc_html( n4s_t( 'Jetzt aktualisieren', 'Update now' ) ) . '</a><button type="button" class="button" data-n4s-dlg-close>' . esc_html( n4s_t( 'Abbrechen', 'Cancel' ) ) . '</button></div></dialog>';
+		return;
+	}
+	if ( ! empty( $r['error'] ) ) {
+		echo '<p style="color:#b32d2e;margin:0 0 10px">' . esc_html( $r['error'] ) . '</p>';
+	} else {
+		echo '<p style="margin:0 0 4px"><b>' . esc_html( n4s_t( 'Aktuell.', 'Up to date.' ) ) . '</b></p>';
+	}
+	if ( ! empty( $r['checked'] ) ) {
+		echo '<p class="description" style="margin:0">' . esc_html( n4s_t( 'Zuletzt geprüft: ', 'Last checked: ' ) . wp_date( 'd.m.Y H:i', $r['checked'] ) ) . '</p>';
+	}
+	echo '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">';
+	n4s_apps_post_form( 'n4s_gh_check', array(), n4s_t( 'Jetzt prüfen', 'Check now' ), 'button button-primary' );
+	echo '<button type="button" class="button" data-n4s-dlg-close>' . esc_html( n4s_t( 'Schließen', 'Close' ) ) . '</button></div></dialog>';
 }
 
 /** Tab Übersicht. */
@@ -176,12 +211,18 @@ function n4s_apps_tab_overview() {
 		return admin_url( 'admin.php?page=' . $page );
 	};
 	echo '<div class="n4s-stats">';
-	echo n4s_apps_ui_stat( N4S_APPS_VERSION, $newer ? sprintf( n4s_t( 'Version (%s verfügbar)', 'Version (%s available)' ), $newer ) : n4s_t( 'Version', 'Version' ), $newer ? 'warn' : '', $pg( 'n4s' ) . '#n4s-update' ); // phpcs:ignore WordPress.Security.EscapeOutput -- in n4s_apps_ui_stat escaped.
+	if ( current_user_can( 'update_plugins' ) ) {
+		echo '<button type="button" class="n4s-stat' . ( $newer ? ' warn' : '' ) . '" data-n4s-dlg="n4s-plg-dlg" aria-haspopup="dialog"><b>' . esc_html( N4S_APPS_VERSION ) . '</b><span>' . esc_html( $newer ? sprintf( n4s_t( 'Version (%s verfügbar)', 'Version (%s available)' ), $newer ) : n4s_t( 'Version', 'Version' ) ) . '</span></button>';
+		n4s_apps_ui_dialog_script();
+		n4s_apps_ui_plugin_dialog( $newer );
+	} else {
+		echo n4s_apps_ui_stat( N4S_APPS_VERSION, $newer ? sprintf( n4s_t( 'Version (%s verfügbar)', 'Version (%s available)' ), $newer ) : n4s_t( 'Version', 'Version' ), $newer ? 'warn' : '' ); // phpcs:ignore WordPress.Security.EscapeOutput -- in n4s_apps_ui_stat escaped.
+	}
 	echo n4s_apps_ui_stat( $active . ' / ' . count( $keys ), n4s_t( 'Funktionen aktiv', 'Features active' ), 'ok', $pg( 'n4s-features' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 	echo n4s_apps_ui_stat( $cactive . ' / ' . $ctotal, n4s_t( 'Customize-Funktionen aktiv', 'Customize features active' ), 'ok', $pg( 'n4s-theme' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 	echo n4s_apps_ui_stat( $apps_on . ' / ' . $apps, n4s_t( 'Apps aktiv', 'Apps active' ), '', $pg( 'n4s-apps' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 	if ( $upd ) {
-		echo '<button type="button" class="n4s-stat warn" id="n4s-upd-open" aria-haspopup="dialog"><b>' . esc_html( (string) $upd ) . '</b><span>' . esc_html( n4s_t( 'App-Updates', 'App updates' ) ) . '</span></button>';
+		echo '<button type="button" class="n4s-stat warn" data-n4s-dlg="n4s-upd-dlg" aria-haspopup="dialog"><b>' . esc_html( (string) $upd ) . '</b><span>' . esc_html( n4s_t( 'App-Updates', 'App updates' ) ) . '</span></button>';
 		n4s_apps_ui_update_dialog();
 	} else {
 		echo n4s_apps_ui_stat( '0', n4s_t( 'App-Updates', 'App updates' ), '', $pg( 'n4s-apps' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
@@ -249,18 +290,6 @@ function n4s_apps_tab_overview() {
 		echo '<p class="n4s-lead">' . esc_html( n4s_t( 'Noch keine Aktivitäten aufgezeichnet.', 'No activity recorded yet.' ) ) . '</p>';
 	}
 	echo '</section></div>';
-
-	/* Updates: Apps und Plugin (bei jedem Aufruf geprüft) */
-	echo '<h2 id="n4s-update">' . esc_html( n4s_t( 'Update', 'Update' ) ) . '</h2>';
-	$pend = ( ! empty( $f['apps'] ) && function_exists( 'n4s_apps_update_sources' ) && n4s_apps_update_sources() ) ? (array) n4s_apps_pending_updates( false, true ) : array();
-	if ( $pend ) {
-		echo '<div class="n4s-card"><h3>' . esc_html( n4s_t( 'App-Updates', 'App updates' ) ) . '</h3>';
-		foreach ( $pend as $slug => $u ) {
-			n4s_apps_ui_row( (string) $slug, n4s_t( 'Neue Version ', 'New version ' ) . $u['version'], '<a class="button button-primary" href="' . esc_url( $pg( 'n4s-apps' ) ) . '">' . esc_html( n4s_t( 'Zu den Apps', 'Go to apps' ) ) . '</a>' );
-		}
-		echo '</div>';
-	}
-	n4s_apps_update_section();
 }
 
 /** Stil der Verwaltung. */
