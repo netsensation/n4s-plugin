@@ -52,6 +52,11 @@ add_action(
 		} elseif ( '' !== $pw ) {
 			$o['encrypt'] = mb_substr( $pw, 0, 200 );
 		}
+		if ( isset( $_POST['maint_present'] ) ) { // nur, wenn die Felder (Wartungsmodus aktiv) im Formular waren // phpcs:ignore WordPress.Security.NonceVerification
+			foreach ( array( 'maint_restore', 'maint_backup', 'maint_pre' ) as $mk ) {
+				$o[ $mk ] = ! empty( $_POST[ $mk ] ) ? 1 : 0; // phpcs:ignore WordPress.Security.NonceVerification
+			}
+		}
 		$o['pre_update']  = ! empty( $_POST['pre_update'] ) ? 1 : 0; // phpcs:ignore WordPress.Security.NonceVerification
 		$o['keep_local']  = ! empty( $_POST['keep_local'] ) ? 1 : 0; // phpcs:ignore WordPress.Security.NonceVerification
 		$o['split_mb']    = max( 20, min( 2000, (int) n4s_bk_text( 'split_mb' ) ) );
@@ -351,6 +356,12 @@ function n4s_bk_render() {
 	n4s_apps_ui_row( n4s_t( 'Sicherung vor Updates', 'Backup before updates' ), n4s_t( 'Vor jedem Update von WordPress, Plugins und Themes: Datenbank und das betroffene Plugin/Theme sichern.', 'Before every update of WordPress, plugins and themes: back up the database and the affected plugin/theme.' ), '<input type="checkbox" name="pre_update" value="1"' . ( $o['pre_update'] ? ' checked' : '' ) . '>' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	n4s_apps_ui_row( n4s_t( 'Lokal behalten', 'Keep locally' ), n4s_t( 'Aus: Nach erfolgreicher Übertragung auf ein Speicherziel (FTP, WebDAV, S3, lokaler Ordner) wird die Kopie im Sicherungsordner gelöscht. Ohne Speicherziel bleibt sie immer erhalten.', 'Off: after a successful transfer to a storage target (FTP, WebDAV, S3, local folder) the copy in the backup folder is deleted. Without a storage target it is always kept.' ), '<input type="checkbox" name="keep_local" value="1"' . ( $o['keep_local'] ? ' checked' : '' ) . '>' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	n4s_apps_ui_row( n4s_t( 'Bericht per E-Mail', 'Report by e-mail' ), n4s_t( 'Empfänger, getrennt durch Komma (leer = Administrator-Adresse).', 'Recipients, comma-separated (empty = administrator address).' ), '<input type="text" name="mail" style="width:240px" value="' . esc_attr( $o['mail'] ) . '"> ' . n4s_bk_select( 'mail_when', array( 'always' => n4s_t( 'immer', 'always' ), 'error' => n4s_t( 'nur bei Warnung/Fehler', 'only on warning/error' ), 'never' => n4s_t( 'nie', 'never' ) ), $o['mail_when'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+	if ( n4s_bk_maint_ok() ) {
+		echo '</div><h3>' . esc_html( n4s_t( 'Verbindung zum Wartungsmodus', 'Connection to maintenance mode' ) ) . '</h3><div class="n4s-card"><input type="hidden" name="maint_present" value="1"><p class="description" style="margin:0 0 6px">' . esc_html( n4s_t( 'Beide Funktionen sind eingeschaltet: Backup kann den Wartungsmodus (Anlass „Update läuft“) selbst schalten und umgekehrt. War der Wartungsmodus schon an, bleibt er unverändert.', 'Both features are on: Backup can switch maintenance mode (purpose "Update in progress") by itself and vice versa. If maintenance mode was already on, it stays unchanged.' ) ) . '</p>';
+		n4s_apps_ui_row( n4s_t( 'Bei Wiederherstellung', 'During a restore' ), n4s_t( 'Wartungsmodus für die Dauer der Wiederherstellung einschalten (Datenbank und Dateien ändern sich, Besucher sähen sonst einen halben Stand) und danach wieder ausschalten.', 'Switch maintenance mode on for the duration of the restore (database and files change, visitors would see a half-restored site) and off afterwards.' ), '<input type="checkbox" name="maint_restore" value="1"' . ( $o['maint_restore'] ? ' checked' : '' ) . '>' ); // phpcs:ignore WordPress.Security.EscapeOutput
+		n4s_apps_ui_row( n4s_t( 'Bei Sicherung', 'During a backup' ), n4s_t( 'Wartungsmodus auch während einer manuellen oder zeitgesteuerten Sicherung einschalten, damit Dateien und Datenbank denselben Stand haben. Für lange Sicherungen und Zeitpläne mit Vorsicht verwenden.', 'Also switch maintenance mode on during a manual or scheduled backup so files and database have the same state. Use with care for long backups and schedules.' ), '<input type="checkbox" name="maint_backup" value="1"' . ( $o['maint_backup'] ? ' checked' : '' ) . '>' ); // phpcs:ignore WordPress.Security.EscapeOutput
+		n4s_apps_ui_row( n4s_t( 'Vor Beginn der Wartung', 'Before maintenance starts' ), n4s_t( 'Sobald der Wartungsmodus beginnt (von Hand oder nach Zeitplan), zuerst die Datenbank sichern.', 'As soon as maintenance mode starts (manually or by schedule), back up the database first.' ), '<input type="checkbox" name="maint_pre" value="1"' . ( $o['maint_pre'] ? ' checked' : '' ) . '>' ); // phpcs:ignore WordPress.Security.EscapeOutput
+	}
 	echo '</div><p>';
 	submit_button( n4s_t( 'Speichern', 'Save' ), 'primary', 'submit', false );
 	echo '</p></form>';

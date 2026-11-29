@@ -34,6 +34,9 @@ function n4s_bk_defaults() {
 		'mail'        => '',
 		'mail_when'   => 'always',
 		'targets'     => array(),
+		'maint_restore' => 1,
+		'maint_backup'  => 0,
+		'maint_pre'     => 0,
 	);
 }
 
@@ -292,6 +295,7 @@ function n4s_bk_start_backup( $parts, $trigger = 'manual', $extra = array() ) {
 		'chain'   => isset( $extra['chain'] ) ? $extra['chain'] : null,
 		'token'   => bin2hex( random_bytes( 16 ) ),
 	);
+	n4s_bk_maint_start( $job );
 	n4s_bk_log( $job, sprintf( n4s_t( 'Sicherung %s gestartet', 'Backup %s started' ), $id ) );
 	n4s_bk_job_put( $job );
 	n4s_bk_schedule_tick( 60 );
@@ -392,12 +396,73 @@ function n4s_bk_job_end( &$job ) {
 	foreach ( glob( n4s_bk_dir() . '/*.tmp' ) ?: array() as $f ) {
 		wp_delete_file( $f );
 	}
+	n4s_bk_maint_stop( $job );
 	if ( isset( $job['opts']['pass'] ) ) {
 		$job['opts']['pass'] = '';
 	}
 	$tr = isset( $job['trigger'] ) ? $job['trigger'] : '';
 	n4s_apps_activity( $txt, in_array( $tr, array( 'schedule', 'preupdate' ), true ) ? n4s_t( 'Zeitplan', 'Schedule' ) : ( 'ki' === $tr ? 'KI' : null ) );
 }
+
+/* ------------------------------------------------------------------ Verbindung zum Wartungsmodus */
+
+function n4s_bk_maint_ok() {
+	return function_exists( 'n4s_maint_state' ) && function_exists( 'n4s_maint_set_active' ) && function_exists( 'n4s_feature_on' ) && n4s_feature_on( 'maintenance' );
+}
+
+/** Wartungsmodus (Anlass „Update läuft“) für die Dauer eines Auftrags einschalten, wenn so eingestellt und nicht schon an. */
+function n4s_bk_maint_start( &$job ) {
+	if ( ! n4s_bk_maint_ok() ) {
+		return;
+	}
+	$o  = n4s_bk_opt();
+	$tr = isset( $job['trigger'] ) ? $job['trigger'] : '';
+	$want = 'restore' === $job['type'] ? ! empty( $o['maint_restore'] ) : ( ! empty( $o['maint_backup'] ) && in_array( $tr, array( 'manual', 'schedule', 'ki' ), true ) );
+	if ( ! $want ) {
+		return;
+	}
+	$st = n4s_maint_state();
+	if ( ! empty( $st['active'] ) ) {
+		return;
+	}
+	$m           = n4s_maint_opt( true );
+	$prev        = $m['mode'];
+	$m['mode']   = 'update';
+	n4s_maint_save( $m );
+	n4s_maint_set_active( true, 'Backup' );
+	$job['maint'] = array( 'mode' => $prev );
+	n4s_bk_log( $job, n4s_t( 'Wartungsmodus für die Dauer des Auftrags eingeschaltet', 'Maintenance mode switched on for the duration of the job' ) );
+}
+
+/** Wartungsmodus wieder ausschalten, wenn ihn dieser Auftrag eingeschaltet hat. */
+function n4s_bk_maint_stop( &$job ) {
+	if ( empty( $job['maint'] ) || ! n4s_bk_maint_ok() ) {
+		return;
+	}
+	n4s_maint_set_active( false, 'Backup' );
+	$m         = n4s_maint_opt( true );
+	$m['mode'] = $job['maint']['mode'];
+	n4s_maint_save( $m );
+	$job['maint'] = null;
+	n4s_bk_log( $job, n4s_t( 'Wartungsmodus wieder ausgeschaltet', 'Maintenance mode switched off again' ) );
+}
+
+/** Beginnt der Wartungsmodus (von Hand oder nach Zeitplan), zuerst die Datenbank sichern, wenn so eingestellt. */
+add_action(
+	'n4s_maint_event',
+	function ( $event, $by ) {
+		$o = n4s_bk_opt();
+		if ( 'start' !== $event || empty( $o['maint_pre'] ) || 'Backup' === $by || n4s_bk_running() ) {
+			return;
+		}
+		$r = n4s_bk_start_backup( array( 'db' ), 'premaint', array( 'label' => n4s_t( 'vor Wartung', 'before maintenance' ) ) );
+		if ( ! is_wp_error( $r ) ) {
+			spawn_cron();
+		}
+	},
+	10,
+	2
+);
 
 /* ------------------------------------------------------------------ Phasen der Sicherung */
 
@@ -1304,7 +1369,7 @@ function n4s_bk_mail_report( $job, $ok ) {
 
 /** Optionen, die eine Wiederherstellung der Datenbank nicht überschreiben soll. */
 function n4s_bk_keep_keys() {
-	return array( 'n4s_backup', 'n4s_backup_dir', 'n4s_backup_sets' );
+	return array( 'n4s_backup', 'n4s_backup_dir', 'n4s_backup_sets', 'n4s_maint' );
 }
 
 /** Wiederherstellung starten. $parts: Bestandteile, $opts: sr (Adressen ersetzen), pass (Passwort). */
@@ -1356,6 +1421,7 @@ function n4s_bk_start_restore( $set_id, $parts, $opts ) {
 		'setdata' => $set,
 		'token'   => bin2hex( random_bytes( 16 ) ),
 	);
+	n4s_bk_maint_start( $job );
 	// Einstellungen dieser Seite merken (werden nach der Datenbank wieder hergestellt).
 	foreach ( n4s_bk_keep_keys() as $k ) {
 		$job['saved'][ $k ] = get_option( $k, null );

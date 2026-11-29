@@ -271,6 +271,7 @@ function n4s_maint_recipients( array $o ) {
 
 /** Mail und Eintrag in den Aktivitäten bei Start, Ende oder Auto-Ende. */
 function n4s_maint_event( $event, array $o, $by ) {
+	do_action( 'n4s_maint_event', $event, $by );
 	$modes = n4s_maint_modes();
 	$mode  = $modes[ $o['mode'] ][0];
 	$texts = array(
@@ -1106,6 +1107,18 @@ if ( is_admin() ) {
 		echo '<span class="description">' . esc_html( n4s_t( 'Auch über den Eintrag „Wartung“ in der Admin-Leiste oben.', 'Also via the "Maintenance" entry in the admin bar at the top.' ) ) . '</span></p></div>';
 
 		n4s_apps_unsaved_script();
+		if ( function_exists( 'n4s_bk_sets' ) ) { // Verbindung zum Backup
+			$bo  = n4s_bk_opt();
+			$bs  = n4s_bk_sets();
+			$bl  = $bs ? reset( $bs ) : null;
+			$on  = array();
+			foreach ( array( 'maint_restore' => n4s_t( 'bei Wiederherstellung', 'during restore' ), 'maint_backup' => n4s_t( 'bei Sicherung', 'during backup' ), 'maint_pre' => n4s_t( 'Sicherung vor Beginn der Wartung', 'backup before maintenance starts' ) ) as $k => $t ) {
+				if ( ! empty( $bo[ $k ] ) ) {
+					$on[] = $t;
+				}
+			}
+			echo '<div class="n4s-card"><h3>Backup</h3><p style="margin:0 0 6px">' . esc_html( $bl ? n4s_t( 'Letzte Sicherung: ', 'Last backup: ' ) . n4s_maint_fmt( (int) $bl['time'] ) : n4s_t( 'Noch keine Sicherung vorhanden.', 'No backup yet.' ) ) . '</p><p class="description" style="margin:0">' . esc_html( n4s_t( 'Verbindung zum Wartungsmodus: ', 'Connection to maintenance mode: ' ) . ( $on ? implode( ', ', $on ) : n4s_t( 'keine eingeschaltet', 'none switched on' ) ) ) . ' · <a href="' . esc_url( admin_url( 'admin.php?page=n4s-backup' ) ) . '">' . esc_html( n4s_t( 'im Tab Backup einstellen', 'set in the Backup tab' ) ) . '</a>' . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+		}
 		n4s_apps_form_head( 'n4s_maint_save', false, 'display:block', 'data-n4s-warn' );
 		// Anlass und Seiten
 		echo '<h3>' . esc_html( n4s_t( 'Anlass und Wartungsseiten', 'Purpose and maintenance pages' ) ) . '</h3><div class="n4s-card"><p class="description" style="margin-top:0">' . esc_html( n4s_t( 'Jeder Anlass hat eine eigene Seite, die im Seitenbaukasten gepflegt wird. Gezeigt wird die Seite des gewählten Anlasses. „Bald verfügbar“ antwortet mit Status 200, die anderen mit 503 (Suchmaschinen behalten die Seiten).', 'Each purpose has its own page, edited in the page builder. The page of the selected purpose is shown. "Coming soon" answers with status 200, the others with 503 (search engines keep the pages).' ) ) . '</p>';
