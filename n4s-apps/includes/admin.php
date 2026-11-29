@@ -703,7 +703,7 @@ function n4s_apps_shell( $tab ) {
 
 	echo '<div class="wrap n4s-ui"><h1 class="screen-reader-text">n4s</h1>';
 	echo '<style>' . n4s_apps_ui_css() . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput -- feste Stilvorlage.
-	echo '<div class="n4s-top"><span class="n4s-logo">' . n4s_apps_logo( false, ' height="26"' ) . '</span><span class="n4s-ver">' . n4s_apps_byline( N4S_APPS_VERSION ) . '</span></div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+	echo '<div class="n4s-top"><span class="n4s-logo">' . n4s_apps_logo( false, ' height="26"' ) . '</span><span class="n4s-for">for WordPress</span><span class="n4s-ver">' . n4s_apps_byline( N4S_APPS_VERSION ) . '</span></div>'; // phpcs:ignore WordPress.Security.EscapeOutput
 
 	$nkey = 'n4s_apps_notice_' . get_current_user_id();
 	$note = get_transient( $nkey );
