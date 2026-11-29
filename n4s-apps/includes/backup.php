@@ -1682,8 +1682,15 @@ function n4s_bk_ph_sr( &$job, $end ) {
 		$a = rtrim( $set[ $k ], '/' );
 		$b = rtrim( $job['cur'][ $k ], '/' );
 		if ( $a !== $b ) {
-			$pairs[ $a ] = array( $a, $b );
-			$pairs[ str_replace( '/', '\\/', $a ) ] = array( str_replace( '/', '\\/', $a ), str_replace( '/', '\\/', $b ) );
+			$variants = array( $a );
+			$other    = ( 0 === strpos( $a, 'https://' ) ) ? 'http://' . substr( $a, 8 ) : ( ( 0 === strpos( $a, 'http://' ) ) ? 'https://' . substr( $a, 7 ) : '' );
+			if ( '' !== $other ) { // auch die andere Schreibweise (http/https) der alten Adresse, z. B. in Beispielseiten
+				$variants[] = $other;
+			}
+			foreach ( $variants as $va ) {
+				$pairs[ $va ]                             = array( $va, $b );
+				$pairs[ str_replace( '/', '\\/', $va ) ] = array( str_replace( '/', '\\/', $va ), str_replace( '/', '\\/', $b ) );
+			}
 		}
 	}
 	$pairs = array_values( $pairs );
