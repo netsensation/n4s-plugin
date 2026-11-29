@@ -1431,9 +1431,15 @@ function n4s_bk_start_restore( $set_id, $parts, $opts ) {
 		'token'   => bin2hex( random_bytes( 16 ) ),
 	);
 	n4s_bk_maint_start( $job );
+	// Adressen dieser Seite: Nach der Datenbank (mit den Adressen der Sicherung) gelten site_url()/home_url() nicht mehr.
+	$job['cur'] = array( 'site' => site_url(), 'home' => home_url() );
 	// Einstellungen dieser Seite merken (werden nach der Datenbank wieder hergestellt).
 	foreach ( n4s_bk_keep_keys() as $k ) {
 		$job['saved'][ $k ] = get_option( $k, null );
+	}
+	if ( in_array( 'sr', $phases, true ) ) { // Adressen anpassen: die Adressen dieser Seite bleiben nach der Datenbank gültig (sonst Aussperrung)
+		$job['saved']['siteurl'] = get_option( 'siteurl', null );
+		$job['saved']['home']    = get_option( 'home', null );
 	}
 	n4s_bk_log( $job, sprintf( n4s_t( 'Wiederherstellung von %s gestartet', 'Restore of %s started' ), $set_id ) );
 	n4s_bk_job_put( $job );
@@ -1624,7 +1630,7 @@ function n4s_bk_ph_sr( &$job, $end ) {
 	$pairs = array();
 	foreach ( array( 'site', 'home' ) as $k ) {
 		$a = rtrim( $set[ $k ], '/' );
-		$b = rtrim( 'site' === $k ? site_url() : home_url(), '/' );
+		$b = rtrim( $job['cur'][ $k ], '/' );
 		if ( $a !== $b ) {
 			$pairs[ $a ] = array( $a, $b );
 			$pairs[ str_replace( '/', '\\/', $a ) ] = array( str_replace( '/', '\\/', $a ), str_replace( '/', '\\/', $b ) );
