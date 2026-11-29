@@ -778,14 +778,19 @@ if ( is_admin() ) {
 	}
 
 	/** Skill (SKILL.md) für KI-Agenten: Verbindung, Arbeitsregeln und die aktuelle Werkzeugliste dieser Seite. */
-	function n4s_mcp_skill_md() {
+	function n4s_mcp_skill_md( $compact = false ) {
 		$url  = rest_url( 'royal-mcp/v1/mcp' );
 		$host = wp_parse_url( home_url(), PHP_URL_HOST );
 		$groups = n4s_mcp_groups();
 		$read   = array();
 		$write  = array();
 		foreach ( n4s_mcp_defs() as $name => $d ) {
-			$line = '- `' . $name . '`: ' . $d[0];
+			$txt = $d[0];
+			if ( $compact ) { // ChatGPT: Anweisungen sind auf 8000 Zeichen begrenzt, daher nur der erste Satz je Werkzeug.
+				$txt = preg_split( '/(?<=[.:])\s/u', $txt )[0];
+				$txt = mb_strlen( $txt ) > 110 ? mb_substr( $txt, 0, 107 ) . '…' : $txt;
+			}
+			$line = '- `' . $name . '`: ' . $txt;
 			if ( '' === $d[2] ) {
 				$read[] = $line;
 			} else {
@@ -796,7 +801,7 @@ if ( is_admin() ) {
 			'Verwaltet die WordPress-Seite ' . $host . ' über die KI-Werkzeuge des Plugins n4s Apps (MCP): Status, Funktionen, Customize, Sicherheit, Snippets, Wartungsmodus, Apps, Medien und Backup. Verwenden, wenn der Benutzer etwas an dieser WordPress-Seite einsehen, einstellen, sichern oder pflegen lassen will.',
 			'Manages the WordPress site ' . $host . ' through the AI tools of the n4s Apps plugin (MCP): status, features, Customize, security, snippets, maintenance mode, apps, media and backup. Use when the user wants to inspect, configure, back up or maintain this WordPress site.'
 		);
-		$o  = "---\nname: n4s-ki\ndescription: " . str_replace( array( "\r", "\n" ), ' ', $desc ) . "\n---\n\n";
+		$o  = $compact ? '' : "---\nname: n4s-ki\ndescription: " . str_replace( array( "\r", "\n" ), ' ', $desc ) . "\n---\n\n";
 		$o .= '# n4s KI – ' . $host . "\n\n";
 		$o .= n4s_t( "## Verbindung\n\nDie Werkzeuge kommen über den MCP-Connector (Plugin Royal MCP) dieser Seite:\n\n- Adresse: `", "## Connection\n\nThe tools come through the MCP connector (Royal MCP plugin) of this site:\n\n- Address: `" ) . $url . n4s_t( "`\n- Anmeldung: Zugriffsschlüssel als Bearer-Token (Header `Authorization: Bearer …`) oder OAuth. Den Schlüssel nie im Chat ausgeben oder speichern.\n- Fehlen die Werkzeuge `n4s_*`, ist der Connector nicht verbunden oder die Funktion „KI-Anbindung“ in n4s Apps aus. Das dem Benutzer sagen, nicht raten.\n\n", "`\n- Login: access key as bearer token (header `Authorization: Bearer …`) or OAuth. Never print or store the key in the chat.\n- If the `n4s_*` tools are missing, the connector is not connected or the feature \"AI connection\" in n4s Apps is off. Tell the user, do not guess.\n\n" );
 		$o .= n4s_t(
@@ -827,9 +832,30 @@ if ( is_admin() ) {
 				n4s_apps_deny();
 			}
 			check_admin_referer( 'n4s_mcp_skill' );
-			$md  = n4s_mcp_skill_md();
 			$fmt = isset( $_GET['fmt'] ) ? sanitize_key( wp_unslash( $_GET['fmt'] ) ) : 'md';
+			$md  = n4s_mcp_skill_md( 'gpt' === $fmt );
 			nocache_headers();
+			if ( 'gpt' === $fmt ) {
+				header( 'Content-Type: text/plain; charset=utf-8' );
+				header( 'Content-Disposition: attachment; filename="n4s-ki-chatgpt.txt"' );
+				echo $md; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Textdatei zum Herunterladen.
+				exit;
+			}
+			if ( 'plugin' === $fmt && class_exists( 'ZipArchive' ) ) {
+				$tmp = wp_tempnam( 'n4s-ki-plugin.zip' );
+				$z   = new ZipArchive();
+				if ( $tmp && true === $z->open( $tmp, ZipArchive::OVERWRITE ) ) {
+					$z->addFromString( '.claude-plugin/plugin.json', wp_json_encode( array( 'name' => 'n4s-ki', 'displayName' => 'n4s KI', 'description' => 'Skill für die n4s-KI-Werkzeuge von ' . wp_parse_url( home_url(), PHP_URL_HOST ), 'version' => N4S_APPS_VERSION, 'author' => array( 'name' => 'n4s' ), 'homepage' => 'https://n4s.one' ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
+					$z->addFromString( 'skills/n4s-ki/SKILL.md', $md );
+					$z->close();
+					header( 'Content-Type: application/zip' );
+					header( 'Content-Disposition: attachment; filename="n4s-ki-plugin.zip"' );
+					header( 'Content-Length: ' . filesize( $tmp ) );
+					readfile( $tmp ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile
+					wp_delete_file( $tmp );
+					exit;
+				}
+			}
 			if ( 'zip' === $fmt && class_exists( 'ZipArchive' ) ) {
 				$tmp = wp_tempnam( 'n4s-ki-skill.zip' );
 				$z   = new ZipArchive();
@@ -862,8 +888,9 @@ if ( is_admin() ) {
 		echo '<h3>' . esc_html( n4s_t( 'Skill für KI-Agenten', 'Skill for AI agents' ) ) . '</h3><div class="n4s-card n4s-skill">';
 		echo '<p style="margin:0 0 6px;max-width:900px">' . esc_html( n4s_t( 'Ein fertiger Skill, der einem KI-Agenten beibringt, die n4s-Werkzeuge dieser Seite richtig zu nutzen: Verbindung, Arbeitsweise, Grenzen und die aktuelle Werkzeugliste. Der Skill passt zu dieser Seite; nach Änderungen an Funktionen oder nach einem Plugin-Update neu laden.', 'A ready-made skill that teaches an AI agent to use this site\'s n4s tools properly: connection, way of working, limits and the current tool list. The skill matches this site; download it again after changing features or updating the plugin.' ) ) . '</p>';
 		echo '<p class="description" style="margin:0 0 4px;max-width:900px">' . esc_html( n4s_t( 'Eine automatische Einbindung in den Agenten ist nicht möglich: Kein Agent bietet eine Schnittstelle, über die diese Seite einen Skill dort installieren dürfte. Deshalb gibt es Download, Kopieren und unten eine Anleitung.', 'Automatic installation into the agent is not possible: no agent offers an interface through which this site may install a skill there. That is why there is a download, copy buttons and instructions below.' ) ) . '</p>';
-		echo '<div class="n4s-row"><a class="button button-primary" href="' . esc_url( $dl( 'zip' ) ) . '">' . esc_html( n4s_t( 'Skill als ZIP laden (Claude)', 'Download skill as ZIP (Claude)' ) ) . '</a><a class="button" href="' . esc_url( $dl( 'md' ) ) . '">' . esc_html( n4s_t( 'SKILL.md laden', 'Download SKILL.md' ) ) . '</a><button type="button" class="button" data-n4s-cp="n4s-skill-md" data-done="' . esc_attr( n4s_t( 'Kopiert', 'Copied' ) ) . '">' . esc_html( n4s_t( 'Skill-Text kopieren', 'Copy skill text' ) ) . '</button></div>';
+		echo '<div class="n4s-row"><a class="button button-primary" href="' . esc_url( $dl( 'plugin' ) ) . '">' . esc_html( n4s_t( 'Plugin als ZIP laden (Claude Desktop, Claude Code)', 'Download plugin as ZIP (Claude Desktop, Claude Code)' ) ) . '</a><a class="button" href="' . esc_url( $dl( 'zip' ) ) . '">' . esc_html( n4s_t( 'Skill als ZIP laden (claude.ai)', 'Download skill as ZIP (claude.ai)' ) ) . '</a><a class="button" href="' . esc_url( $dl( 'md' ) ) . '">' . esc_html( n4s_t( 'SKILL.md laden', 'Download SKILL.md' ) ) . '</a><a class="button" href="' . esc_url( $dl( 'gpt' ) ) . '">' . esc_html( n4s_t( 'Für ChatGPT laden (.txt)', 'Download for ChatGPT (.txt)' ) ) . '</a><button type="button" class="button" data-n4s-cp="n4s-skill-md" data-done="' . esc_attr( n4s_t( 'Kopiert', 'Copied' ) ) . '">' . esc_html( n4s_t( 'Skill-Text kopieren', 'Copy skill text' ) ) . '</button></div>';
 		echo '<textarea id="n4s-skill-md" readonly rows="8" onclick="this.select()">' . esc_textarea( $md ) . '</textarea>';
+		echo '<textarea id="n4s-skill-gpt" readonly tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">' . esc_textarea( n4s_mcp_skill_md( true ) ) . '</textarea>';
 		echo '<h4 style="margin:14px 0 4px">' . esc_html( n4s_t( 'Passender Prompt', 'Matching prompt' ) ) . '</h4><p class="description" style="margin:0 0 4px">' . esc_html( n4s_t( 'Am Ende die Aufgabe ergänzen, z. B. „Prüfe die Sicherheitseinstellungen und schlage Verbesserungen vor.“', 'Add the task at the end, e.g. "Review the security settings and suggest improvements."' ) ) . '</p>';
 		echo '<textarea id="n4s-skill-prompt" readonly rows="4" onclick="this.select()">' . esc_textarea( $prompt ) . '</textarea><div class="n4s-row"><button type="button" class="button" data-n4s-cp="n4s-skill-prompt" data-done="' . esc_attr( n4s_t( 'Kopiert', 'Copied' ) ) . '">' . esc_html( n4s_t( 'Prompt kopieren', 'Copy prompt' ) ) . '</button></div>';
 
@@ -872,10 +899,20 @@ if ( is_admin() ) {
 		$json = str_replace( 'DEIN_SCHLUESSEL', $key, $json );
 		echo '<details style="margin-top:12px"><summary>' . esc_html( n4s_t( 'Anleitung: Skill in den Agenten einbinden (Schritt für Schritt)', 'Guide: add the skill to your agent (step by step)' ) ) . '</summary>';
 		echo '<p class="description">' . esc_html( n4s_t( 'Vorab einmal: Der MCP-Connector muss im Agenten eingerichtet sein (Adresse und Zugriffsschlüssel siehe „Anleitung: Einrichtung in Royal MCP“ oben). Menünamen der Dienste ändern sich gelegentlich; sinngemäß suchen.', 'First, once: the MCP connector must be set up in the agent (address and access key: see "Guide: set-up in Royal MCP" above). Menu names of the services change now and then; look for the equivalent.' ) ) . '</p>';
-		echo '<h4>Claude (claude.ai, Claude Desktop)</h4><ol>';
+		echo '<h4>' . esc_html( n4s_t( 'Claude Desktop (Cowork)', 'Claude Desktop (Cowork)' ) ) . '</h4><ol>';
 		foreach ( array(
-			n4s_t( 'Oben „Skill als ZIP laden (Claude)“ wählen.', 'Choose "Download skill as ZIP (Claude)" above.' ),
-			n4s_t( 'In Claude: Einstellungen → Fähigkeiten (Capabilities) → Skills → „Skill hochladen“ und die ZIP-Datei wählen; den Skill einschalten. (Skills brauchen einen Tarif mit dieser Funktion.)', 'In Claude: Settings → Capabilities → Skills → "Upload skill", choose the ZIP file and switch the skill on. (Skills need a plan that includes this feature.)' ),
+			n4s_t( 'Oben „Plugin als ZIP laden (Claude Desktop)“ wählen.', 'Choose "Download plugin as ZIP (Claude Desktop)" above.' ),
+			n4s_t( 'In Claude Desktop in der Seitenleiste „Customize“ → „Plugins“ öffnen und über die Upload-Option der Plugin-Seite die ZIP-Datei auswählen. Das Plugin „n4s-ki“ enthält den Skill; danach ist es in der Liste der Plugins sichtbar und lässt sich dort auch wieder entfernen.', 'In Claude Desktop open "Customize" → "Plugins" in the sidebar and choose the ZIP file with the upload option on the plugin page. The plugin "n4s-ki" contains the skill; afterwards it appears in the plugin list, where you can also remove it.' ),
+			n4s_t( 'Falls der Upload das Plugin ablehnt: „Customize“ → „Skills“ → „Add“ → „Upload skill“ und die Datei „Skill als ZIP“ von oben verwenden.', 'If the upload rejects the plugin: "Customize" → "Skills" → "Add" → "Upload skill" and use the "Skill as ZIP" file from above.' ),
+			n4s_t( 'Connector: „Customize“ → „Connectors“ → „Add“ → „Add custom connector“, Name und die Adresse ' . $url . ' eintragen, Anmeldung wählen (oder mit Schlüssel als Header) und hinzufügen.', 'Connector: "Customize" → "Connectors" → "Add" → "Add custom connector", enter a name and the address ' . $url . ', choose the sign-in (or key as header) and add it.' ),
+			n4s_t( 'Neue Unterhaltung: Plugin/Skill und Konnektor aktivieren, den Prompt von oben einfügen und die Aufgabe ergänzen.', 'New conversation: enable the plugin/skill and the connector, paste the prompt from above and add the task.' ),
+		) as $st ) {
+			echo '<li>' . esc_html( $st ) . '</li>';
+		}
+		echo '</ol><h4>' . esc_html( n4s_t( 'Claude im Browser (claude.ai)', 'Claude in the browser (claude.ai)' ) ) . '</h4><ol>';
+		foreach ( array(
+			n4s_t( 'Oben „Skill als ZIP laden (claude.ai)“ wählen.', 'Choose "Download skill as ZIP (claude.ai)" above.' ),
+			n4s_t( 'Einstellungen → Fähigkeiten (Capabilities) → Skills → „Skill hochladen“ und die ZIP-Datei wählen; den Skill einschalten. (Skills brauchen einen Tarif mit dieser Funktion.)', 'Settings → Capabilities → Skills → "Upload skill", choose the ZIP file and switch the skill on. (Skills need a plan that includes this feature.)' ),
 			n4s_t( 'Einstellungen → Konnektoren → „Benutzerdefinierten Konnektor hinzufügen“: Adresse ' . $url . ' eintragen und anmelden.', 'Settings → Connectors → "Add custom connector": enter the address ' . $url . ' and sign in.' ),
 			n4s_t( 'Neuer Chat: Skill und Konnektor aktivieren, den Prompt von oben einfügen und die Aufgabe ergänzen.', 'New chat: enable the skill and the connector, paste the prompt from above and add the task.' ),
 		) as $st ) {
@@ -883,17 +920,18 @@ if ( is_admin() ) {
 		}
 		echo '</ol><h4>Claude Code</h4><ol>';
 		foreach ( array(
-			n4s_t( '„SKILL.md laden“ wählen und die Datei als ~/.claude/skills/n4s-ki/SKILL.md speichern (für alle Projekte) oder als .claude/skills/n4s-ki/SKILL.md im Projekt.', 'Choose "Download SKILL.md" and save it as ~/.claude/skills/n4s-ki/SKILL.md (all projects) or as .claude/skills/n4s-ki/SKILL.md in the project.' ),
+			n4s_t( 'Als Plugin: „Plugin als ZIP laden“ wählen, entpacken und mit claude --plugin-dir <entpackter Ordner> starten (oder die ZIP-Datei dort angeben). Alternativ als Skill: „SKILL.md laden“ und als ~/.claude/skills/n4s-ki/SKILL.md (alle Projekte) oder .claude/skills/n4s-ki/SKILL.md (Projekt) speichern.', 'As a plugin: choose "Download plugin as ZIP", unzip and start with claude --plugin-dir <unzipped folder> (or give the ZIP file there). Alternatively as a skill: "Download SKILL.md" and save it as ~/.claude/skills/n4s-ki/SKILL.md (all projects) or .claude/skills/n4s-ki/SKILL.md (project).' ),
 			n4s_t( 'Connector einrichten (im Terminal):', 'Set up the connector (in the terminal):' ) . '<pre>claude mcp add --transport http n4s-wordpress ' . esc_html( $url ) . ' --header "Authorization: Bearer ' . esc_html( $key ) . '"</pre>',
-			n4s_t( 'Claude Code neu starten, mit /mcp prüfen, dass n4s-wordpress verbunden ist, dann den Prompt von oben eingeben (oder /n4s-ki).', 'Restart Claude Code, check with /mcp that n4s-wordpress is connected, then enter the prompt from above (or /n4s-ki).' ),
+			n4s_t( 'Claude Code neu starten, mit /mcp prüfen, dass n4s-wordpress verbunden ist, dann den Prompt von oben eingeben (als Skill auch /n4s-ki, als Plugin /n4s-ki:n4s-ki).', 'Restart Claude Code, check with /mcp that n4s-wordpress is connected, then enter the prompt from above (as a skill also /n4s-ki, as a plugin /n4s-ki:n4s-ki).' ),
 		) as $i => $st ) {
 			echo '<li>' . ( 1 === $i ? wp_kses( $st, array( 'pre' => array() ) ) : esc_html( $st ) ) . '</li>';
 		}
-		echo '</ol><h4>ChatGPT</h4><ol>';
+		echo '</ol><h4>ChatGPT und Codex</h4><ol>';
 		foreach ( array(
-			n4s_t( 'ChatGPT kennt Skills nicht als Datei. Stattdessen „Skill-Text kopieren“ (ohne die erste Kopfzeile zwischen den ---) verwenden.', 'ChatGPT does not take skills as a file. Use "Copy skill text" instead (without the first header block between the ---).' ),
-			n4s_t( 'Einstellungen → Konnektoren → Erweitert → Entwicklermodus einschalten, dann „Erstellen“ und die Adresse ' . $url . ' mit Bearer-Schlüssel oder OAuth eintragen.', 'Settings → Connectors → Advanced → switch on developer mode, then "Create" and enter the address ' . $url . ' with bearer key or OAuth.' ),
-			n4s_t( 'Ein Projekt (oder eine Custom-GPT-Konfiguration) anlegen und den Skill-Text als Anweisungen einfügen. Im Chat den Entwicklermodus-Konnektor aktivieren und den Prompt eingeben.', 'Create a project (or custom GPT configuration) and paste the skill text as instructions. In the chat enable the developer-mode connector and enter the prompt.' ),
+			n4s_t( 'ChatGPT Desktop-App und Codex nutzen dasselbe Skill-Format (Ordner mit SKILL.md). In der Desktop-App gibt es in der Seitenleiste den Eintrag „Skills“ (Aufruf im Chat mit @); dort den Skill „SKILL.md laden“ bzw. „Skill als ZIP“ von oben anlegen. Codex: Datei als ~/.agents/skills/n4s-ki/SKILL.md (alle Projekte) oder .agents/skills/n4s-ki/SKILL.md (Projekt) speichern.', 'The ChatGPT desktop app and Codex use the same skill format (folder with SKILL.md). In the desktop app there is a "Skills" entry in the sidebar (call it in the chat with @); add the skill there using "Download SKILL.md" or "Skill as ZIP" from above. Codex: save the file as ~/.agents/skills/n4s-ki/SKILL.md (all projects) or .agents/skills/n4s-ki/SKILL.md (project).' ),
+			n4s_t( 'ChatGPT im Browser und Custom GPTs: „Für ChatGPT laden (.txt)“ wählen (gekürzt auf unter 8000 Zeichen, ohne Kopfzeile) und den Text bei einem Projekt oder Custom GPT als Anweisungen einfügen.', 'ChatGPT in the browser and custom GPTs: choose "Download for ChatGPT (.txt)" (shortened to under 8000 characters, without header) and paste the text as instructions of a project or custom GPT.' ),
+			n4s_t( 'Connector: Einstellungen → Konnektoren → Erweitert → Entwicklermodus einschalten, dann „Erstellen“ und die Adresse ' . $url . ' mit Bearer-Schlüssel oder OAuth eintragen. Bei Codex: codex mcp add n4s-wordpress --url ' . $url . '.', 'Connector: Settings → Connectors → Advanced → switch on developer mode, then "Create" and enter the address ' . $url . ' with bearer key or OAuth. For Codex: codex mcp add n4s-wordpress --url ' . $url . '.' ),
+			n4s_t( 'Im Chat den Konnektor aktivieren und den Prompt von oben eingeben.', 'In the chat enable the connector and enter the prompt from above.' ),
 		) as $st ) {
 			echo '<li>' . esc_html( $st ) . '</li>';
 		}
