@@ -41,6 +41,7 @@ add_action(
 			$o[ $k . '_keep' ] = max( 1, min( 99, (int) n4s_bk_text( $k . '_keep' ) ) );
 		}
 		$o['keep_days'] = max( 0, min( 3650, (int) n4s_bk_text( 'keep_days' ) ) );
+		$o['full_keep'] = max( 1, min( 99, (int) n4s_bk_text( 'full_keep' ) ) );
 		foreach ( array_keys( $o['file_parts'] ) as $p ) {
 			$o['file_parts'][ $p ] = ! empty( $_POST['file_parts'][ $p ] ) ? 1 : 0; // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
 		}
@@ -271,7 +272,7 @@ function n4s_bk_render() {
 		$on = ( 'db' === $k ) || ! empty( $o['file_parts'][ $k ] );
 		echo '<label><input type="checkbox" value="' . esc_attr( $k ) . '"' . ( $on ? ' checked' : '' ) . '> ' . esc_html( $label ) . '</label>';
 	}
-	echo '</div><p style="margin:8px 0 0"><button type="button" class="button button-primary" id="n4s-bk-start"' . ( $job ? ' disabled' : '' ) . '>' . esc_html( n4s_t( 'Sicherung starten', 'Start backup' ) ) . '</button> <span class="description">' . esc_html( sprintf( n4s_t( 'Sicherungsordner: %1$s belegt, %2$s frei.', 'Backup folder: %1$s used, %2$s free.' ), n4s_bk_size( $used ), false !== $free ? n4s_bk_size( $free ) : '–' ) ) . '</span></p>';
+	echo '</div><p style="margin:8px 0 0"><button type="button" class="button button-primary" id="n4s-bk-start"' . ( $job ? ' disabled' : '' ) . '>' . esc_html( n4s_t( 'Sicherung starten', 'Start backup' ) ) . '</button> <button type="button" class="button" id="n4s-bk-full"' . ( $job ? ' disabled' : '' ) . ' title="' . esc_attr( n4s_t( 'Alles sichern: Datenbank (alle Tabellen), Plugins, Themes, Uploads, weitere Dateien und Kerndateien (wp-config.php, .htaccess)', 'Back up everything: database (all tables), plugins, themes, uploads, other files and core files (wp-config.php, .htaccess)' ) ) . '">' . esc_html( n4s_t( 'Vollbackup starten', 'Start full backup' ) ) . '</button> <span class="description">' . esc_html( sprintf( n4s_t( 'Sicherungsordner: %1$s belegt, %2$s frei.', 'Backup folder: %1$s used, %2$s free.' ), n4s_bk_size( $used ), false !== $free ? n4s_bk_size( $free ) : '–' ) ) . '</span></p>';
 	echo '<div id="n4s-bk-prog" hidden><div class="n4s-bar"><i id="n4s-bk-bar"></i></div><b id="n4s-bk-txt"></b><pre id="n4s-bk-log"></pre><p style="margin:0"><button type="button" class="button" id="n4s-bk-cancel">' . esc_html( n4s_t( 'Abbrechen', 'Cancel' ) ) . '</button> <button type="button" class="button button-primary" id="n4s-bk-reload" hidden>' . esc_html( n4s_t( 'Seite neu laden', 'Reload page' ) ) . '</button></p></div>';
 	echo '</div>';
 
@@ -294,6 +295,9 @@ function n4s_bk_render() {
 			echo '</td><td>';
 			foreach ( $chips as $k => $sz ) {
 				echo '<span class="n4s-bk-chip">' . esc_html( ( isset( $names[ $k ] ) ? preg_replace( '/ \(.*\)$/', '', $names[ $k ] ) : $k ) . ' · ' . n4s_bk_size( $sz ) ) . '</span>';
+			}
+			if ( ! empty( $s['full'] ) ) {
+				echo '<span class="n4s-bk-chip" style="background:#14833b;color:#fff">' . esc_html( n4s_t( 'Vollbackup', 'Full backup' ) ) . '</span>';
 			}
 			if ( ! empty( $s['encrypted'] ) ) {
 				echo '<span class="n4s-bk-chip">' . esc_html( n4s_t( 'verschlüsselt', 'encrypted' ) ) . '</span>';
@@ -341,6 +345,7 @@ function n4s_bk_render() {
 			n4s_bk_select( $k . '_every', $iv, $o[ $k . '_every' ] ) . ' <label>' . esc_html( n4s_t( 'um', 'at' ) ) . ' <input type="time" name="' . esc_attr( $k ) . '_time" value="' . esc_attr( $o[ $k . '_time' ] ) . '"></label> <label>' . esc_html( n4s_t( 'behalten', 'keep' ) ) . ' <input type="number" min="1" max="99" style="width:60px" name="' . esc_attr( $k ) . '_keep" value="' . (int) $o[ $k . '_keep' ] . '"></label>'
 		); // phpcs:ignore WordPress.Security.EscapeOutput -- Steuerelemente oben escaped.
 	}
+	n4s_apps_ui_row( n4s_t( 'Manuelle Vollbackups', 'Manual full backups' ), n4s_t( 'So viele Vollbackups bleiben erhalten (getrennt von den Zeitplänen).', 'This many full backups are kept (separate from the schedules).' ), '<input type="number" min="1" max="99" style="width:70px" name="full_keep" value="' . (int) $o['full_keep'] . '">' ); // phpcs:ignore WordPress.Security.EscapeOutput
 	n4s_apps_ui_row( n4s_t( 'Zusätzlich nach Alter löschen', 'Also delete by age' ), n4s_t( 'Sicherungen, die älter sind als diese Tage, werden gelöscht (die neueste bleibt). 0 = nur nach Anzahl.', 'Backups older than this many days are deleted (the newest stays). 0 = by count only.' ), '<input type="number" min="0" style="width:80px" name="keep_days" value="' . (int) $o['keep_days'] . '"> ' . esc_html( n4s_t( 'Tage', 'days' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 	echo '</div><h3>' . esc_html( n4s_t( 'Umfang', 'Scope' ) ) . '</h3><div class="n4s-card">';
 	$cb = '';
@@ -434,6 +439,7 @@ function n4s_bk_script( $resume, $names ) {
 		'cancel' => n4s_t( 'Auftrag abbrechen?', 'Cancel the job?' ),
 		'ask'    => n4s_t( 'Wirklich wiederherstellen? Die Datenbank und Dateien dieser Seite werden ersetzt.', 'Really restore? The database and files of this site will be replaced.' ),
 		'old'    => n4s_t( 'Sicherung der Adresse: ', 'Backup from address: ' ),
+		'full'   => n4s_t( 'Vollbackup starten? Es sichert alles (auch Kerndateien mit den Datenbank-Zugangsdaten und alle Tabellen) und kann bei großen Seiten lange dauern.', 'Start a full backup? It backs up everything (including core files with the database credentials and all tables) and can take long on large sites.' ),
 	);
 	echo '<script>(function(){var T=' . wp_json_encode( $t ) . ',NM=' . wp_json_encode( $names ) . ',N=' . wp_json_encode( wp_create_nonce( 'n4s_backup' ) ) . ',U=' . wp_json_encode( admin_url( 'admin-ajax.php' ) ) . ',tok="",fails=0;'
 		. 'function $(i){return document.getElementById(i)}'
@@ -441,14 +447,15 @@ function n4s_bk_script( $resume, $names ) {
 		. 'function show(s,head){$("n4s-bk-prog").hidden=false;$("n4s-bk-bar").style.width=(s.percent||0)+"%";$("n4s-bk-txt").textContent=(head||"")+(s.label||"")+" ("+(s.percent||0)+" %)";$("n4s-bk-log").textContent=(s.log||[]).map(function(l){return l[2]}).join("\n");$("n4s-bk-log").scrollTop=1e6}'
 		. 'function end(s){$("n4s-bk-cancel").hidden=true;$("n4s-bk-reload").hidden=false;var b=$("n4s-bk-txt");if(s.state==="done"){b.textContent=s.warn?T.doneW:T.done;$("n4s-bk-bar").style.width="100%"}else{b.textContent=T.err+(s.error||s.state)}b.style.color=s.state==="done"?(s.warn?"#b45309":"#14833b"):"#b32d2e"}'
 		. 'function loop(head){post({op:"step"}).then(function(j){if(!j||!j.success)throw 0;fails=0;var s=j.data;if(s.token)tok=s.token;if(s.next)head=T.rest;show(s,head);if(s.state==="running"){setTimeout(function(){loop(head)},s.busy?3000:150)}else end(s)}).catch(function(){if(++fails>40){$("n4s-bk-txt").textContent=T.lost;return}setTimeout(function(){loop(head)},4000)})}'
-		. 'function begin(d,head){$("n4s-bk-prog").hidden=false;$("n4s-bk-cancel").hidden=false;$("n4s-bk-reload").hidden=true;$("n4s-bk-txt").style.color="";$("n4s-bk-start").disabled=true;post(d).then(function(j){if(!j||!j.success){$("n4s-bk-txt").textContent=T.err+((j&&j.data&&j.data.message)||"");$("n4s-bk-start").disabled=false;return}if(j.data.token)tok=j.data.token;show(j.data,head);loop(head)}).catch(function(){$("n4s-bk-txt").textContent=T.lost})}'
+		. 'function begin(d,head){$("n4s-bk-prog").hidden=false;$("n4s-bk-cancel").hidden=false;$("n4s-bk-reload").hidden=true;$("n4s-bk-txt").style.color="";$("n4s-bk-start").disabled=true;$("n4s-bk-full").disabled=true;post(d).then(function(j){if(!j||!j.success){$("n4s-bk-txt").textContent=T.err+((j&&j.data&&j.data.message)||"");$("n4s-bk-start").disabled=false;$("n4s-bk-full").disabled=false;return}if(j.data.token)tok=j.data.token;show(j.data,head);loop(head)}).catch(function(){$("n4s-bk-txt").textContent=T.lost})}'
 		. '$("n4s-bk-start").addEventListener("click",function(){var p=[].slice.call($("n4s-bk-pick").querySelectorAll("input:checked")).map(function(i){return i.value});begin({op:"start",parts:p},T.start+" ")});'
+		. '$("n4s-bk-full").addEventListener("click",function(){if(!confirm(T.full))return;begin({op:"start",full:1},T.start+" ")});'
 		. '$("n4s-bk-cancel").addEventListener("click",function(){if(!confirm(T.cancel))return;post({op:"cancel"}).then(function(j){if(j&&j.success)end(j.data)})});'
 		. '$("n4s-bk-reload").addEventListener("click",function(){location.href=location.pathname+"?page=n4s-backup"});'
 		. 'var cur=null;document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".n4s-bk-restore");if(!b)return;cur=b;var parts=JSON.parse(b.getAttribute("data-parts")),h="";parts.forEach(function(p){h+="<label class=\"blk\"><input type=\"checkbox\" value=\""+p+"\" checked> "+(NM[p]||p)+"</label>"});$("n4s-bk-rparts").innerHTML=h;$("n4s-bk-rinfo").textContent=b.getAttribute("data-set")+(b.getAttribute("data-diff")==="1"?" · "+T.old+b.getAttribute("data-old"):"");$("n4s-bk-rsr").hidden=b.getAttribute("data-diff")!=="1";$("n4s-bk-rpw").hidden=b.getAttribute("data-enc")!=="1";$("n4s-bk-rdlg").showModal()});'
 		. '$("n4s-bk-rgo").addEventListener("click",function(){var p=[].slice.call($("n4s-bk-rparts").querySelectorAll("input:checked")).map(function(i){return i.value});if(!p.length||!confirm(T.ask))return;$("n4s-bk-rdlg").close();begin({op:"restore",set:cur.getAttribute("data-set"),parts:p,sr:$("n4s-bk-sr").checked&&cur.getAttribute("data-diff")==="1"?1:"",pre:$("n4s-bk-pre").checked?1:"",pass:$("n4s-bk-pw").value},T.rest+" ")});'
 		. 'function ty(sel){var f=sel.closest("form");[].forEach.call(f.querySelectorAll("[data-t]"),function(d){d.hidden=d.getAttribute("data-t")!==sel.value;[].forEach.call(d.querySelectorAll("input"),function(i){i.disabled=d.hidden})})}'
 		. '[].forEach.call(document.querySelectorAll(".n4s-bk-type"),function(s){ty(s);s.addEventListener("change",function(){ty(s)})});'
-		. ( $resume ? 'begin2();function begin2(){$("n4s-bk-prog").hidden=false;$("n4s-bk-start").disabled=true;$("n4s-bk-reload").hidden=true;loop(T.start+" ")}' : '' )
+		. ( $resume ? 'begin2();function begin2(){$("n4s-bk-prog").hidden=false;$("n4s-bk-start").disabled=true;$("n4s-bk-full").disabled=true;$("n4s-bk-reload").hidden=true;loop(T.start+" ")}' : '' )
 		. '})();</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Skript aus festen Texten, Werte per wp_json_encode.
 }
