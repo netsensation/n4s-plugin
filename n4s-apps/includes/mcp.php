@@ -836,6 +836,11 @@ if ( is_admin() ) {
 			$fmt = isset( $_GET['fmt'] ) ? sanitize_key( wp_unslash( $_GET['fmt'] ) ) : 'md';
 			$md  = n4s_mcp_skill_md( 'gpt' === $fmt );
 			nocache_headers();
+			while ( ob_get_level() ) { // vorhandene Ausgabe (Hinweise, Leerzeichen) darf die Datei nicht verfälschen
+				ob_end_clean();
+			}
+			@ini_set( 'zlib.output_compression', 'Off' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.PHP.IniSet
+
 			if ( 'gpt' === $fmt ) {
 				header( 'Content-Type: text/plain; charset=utf-8' );
 				header( 'Content-Disposition: attachment; filename="n4s-ki-chatgpt.txt"' );
