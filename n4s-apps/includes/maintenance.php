@@ -51,6 +51,7 @@ function n4s_maint_defaults() {
 		'ips'       => '',
 		'urls'      => '',
 		'rest_apps' => 1,            // öffentliche App-Schnittstellen (n4s-apps/v1) bleiben erreichbar
+		'rest_mcp'  => 1,            // KI-Schnittstelle (Royal MCP) bleibt erreichbar (Anmeldung prüft Royal MCP selbst)
 		'hide'      => array( 'header', 'mainmenu', 'hmenu', 'fmenu', 'footer' ),
 		'countdown' => 1,            // Countdown unter dem Inhalt der Wartungsseite
 		'cd_format' => 'auto',       // Darstellung: auto, datum, beides
@@ -69,7 +70,7 @@ function n4s_maint_opt( $reset = false ) {
 		$s = is_array( $s ) ? $s : array();
 		$d = n4s_maint_defaults();
 		$o = array_merge( $d, array_intersect_key( $s, $d ) );
-		foreach ( array( 'on', 'since', 'from', 'until', 'maxh', 'notice', 'rest_apps', 'countdown', 'mail', 'last' ) as $k ) {
+		foreach ( array( 'on', 'since', 'from', 'until', 'maxh', 'notice', 'rest_apps', 'rest_mcp', 'countdown', 'mail', 'last' ) as $k ) {
 			$o[ $k ] = (int) $o[ $k ];
 		}
 		$o['mode']  = isset( n4s_maint_modes()[ $o['mode'] ] ) ? $o['mode'] : 'wartung';
@@ -544,6 +545,9 @@ add_filter(
 		if ( $o['rest_apps'] && 0 === strpos( '/' . ltrim( $route, '/' ), '/n4s-apps/v1' ) ) {
 			return $r;
 		}
+		if ( $o['rest_mcp'] && 0 === strpos( '/' . ltrim( $route, '/' ), '/royal-mcp/' ) ) { // KI-Anbindung: Anmeldung (Schlüssel/OAuth) und Rechte prüft Royal MCP selbst; so lässt sich der Wartungsmodus auch per KI wieder beenden.
+			return $r;
+		}
 		return new WP_Error( 'n4s_maintenance', n4s_t( 'Die Website ist gerade in Wartung.', 'The website is currently under maintenance.' ), array( 'status' => 503 ) );
 	},
 	5
@@ -1002,6 +1006,7 @@ if ( is_admin() ) {
 			$o['ips']       = $clean( 'ips' );
 			$o['urls']      = $clean( 'urls' );
 			$o['rest_apps'] = empty( $_POST['rest_apps'] ) ? 0 : 1; // phpcs:ignore WordPress.Security.NonceVerification
+			$o['rest_mcp']  = empty( $_POST['rest_mcp'] ) ? 0 : 1; // phpcs:ignore WordPress.Security.NonceVerification
 			$o['countdown'] = empty( $_POST['countdown'] ) ? 0 : 1; // phpcs:ignore WordPress.Security.NonceVerification
 			$cf             = isset( $_POST['cd_format'] ) ? sanitize_key( wp_unslash( $_POST['cd_format'] ) ) : 'auto'; // phpcs:ignore WordPress.Security.NonceVerification
 			$o['cd_format'] = isset( n4s_maint_cd_formats()[ $cf ] ) ? $cf : 'auto';
@@ -1173,6 +1178,7 @@ if ( is_admin() ) {
 		echo '</p><div style="display:flex;gap:24px;flex-wrap:wrap"><div style="flex:1;min-width:260px"><label><b>' . esc_html( n4s_t( 'IP-Adressen', 'IP addresses' ) ) . '</b><br><textarea name="ips" rows="4" style="width:100%" placeholder="203.0.113.5&#10;198.51.100.0/24">' . esc_textarea( $o['ips'] ) . '</textarea></label><small class="description">' . esc_html( n4s_t( 'Eine Adresse oder ein Bereich (CIDR) je Zeile. Ihre IP: ', 'One address or range (CIDR) per line. Your IP: ' ) . n4s_maint_client_ip() ) . '</small></div>';
 		echo '<div style="flex:1;min-width:260px"><label><b>' . esc_html( n4s_t( 'URL-Ausnahmen', 'URL exceptions' ) ) . '</b><br><textarea name="urls" rows="4" style="width:100%" placeholder="/zahlung/rueckruf&#10;/shop/*">' . esc_textarea( $o['urls'] ) . '</textarea></label><small class="description">' . esc_html( n4s_t( 'Ein Pfad je Zeile, mit „*“ am Ende als Anfang (zum Beispiel für Zahlungs-Rückrufe).', 'One path per line, with "*" at the end as a prefix (for example payment callbacks).' ) ) . '</small></div></div>';
 		n4s_apps_ui_toggle( 'rest_apps', ! empty( $o['rest_apps'] ), n4s_t( 'App-Schnittstellen bleiben erreichbar', 'App interfaces stay available' ), n4s_t( 'Öffentliche Schnittstellen der n4s-Apps (n4s-apps/v1, zum Beispiel der Wärmepumpen-Rechner auf Kundenseiten und der Abgleich) werden nicht gesperrt. Alle anderen Schnittstellen antworten mit 503.', 'Public interfaces of the n4s apps (n4s-apps/v1, for example the heat pump calculator on customer sites and the sync) are not blocked. All other interfaces answer with 503.' ) );
+		n4s_apps_ui_toggle( 'rest_mcp', ! empty( $o['rest_mcp'] ), n4s_t( 'KI-Schnittstelle bleibt erreichbar', 'AI interface stays available' ), n4s_t( 'Die Schnittstelle der KI-Anbindung (Royal MCP) wird nicht gesperrt, damit eine KI den Wartungsmodus auch wieder beenden oder planen kann. Die Anmeldung (Zugriffsschlüssel oder OAuth) und die Rechte prüft Royal MCP selbst.', 'The interface of the AI connection (Royal MCP) is not blocked so an AI can also end or schedule maintenance mode. Royal MCP itself checks the sign-in (access key or OAuth) and the rights.' ) );
 		echo '</div>';
 
 		// Mail
