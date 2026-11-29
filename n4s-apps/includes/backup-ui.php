@@ -163,31 +163,84 @@ add_action(
 	}
 );
 
-/** Sicherungsdateien hochladen (Import): nur Dateien in der festen Namensform. */
+/** Erlaubte Dateinamen einer Sicherung (feste Namensform von n4s Backup). */
+function n4s_bk_name_ok( $name ) {
+	return (bool) preg_match( '/^\d{8}-\d{6}-[a-f0-9]{4}-(manifest\.json|db\d+\.sql\.gz(\.n4s)?|(plugins|themes|uploads|others|core)\d*\.zip)$/', $name );
+}
+
+/** Komplettes Sicherungs-ZIP (alle Dateien einer Sicherung) auspacken: nur Einträge mit erlaubtem Namen, ohne Ordner. */
+function n4s_bk_import_bundle( $tmp, &$ok, &$bad ) {
+	if ( ! class_exists( 'ZipArchive' ) ) {
+		++$bad;
+		return;
+	}
+	$z = new ZipArchive();
+	if ( true !== $z->open( $tmp ) ) {
+		++$bad;
+		return;
+	}
+	$dir = n4s_bk_dir();
+	for ( $i = 0; $i < $z->numFiles; $i++ ) {
+		$name = (string) $z->getNameIndex( $i );
+		if ( ! n4s_bk_name_ok( $name ) ) { // enthält Ordner oder fremde Namen: ablehnen
+			++$bad;
+			continue;
+		}
+		$in  = $z->getStream( $name );
+		$out = $in ? fopen( $dir . '/' . $name, 'wb' ) : false; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+		if ( $in && $out ) {
+			stream_copy_to_stream( $in, $out );
+			++$ok;
+		} else {
+			++$bad;
+		}
+		if ( $out ) {
+			fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		}
+		if ( $in ) {
+			fclose( $in ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		}
+	}
+	$z->close();
+}
+
+/** Sicherungsdateien oder ein komplettes Sicherungs-ZIP hochladen (Import). Bei genau einer neuen Sicherung öffnet sich danach die Wiederherstellung. */
 add_action(
 	'admin_post_n4s_bk_import',
 	function () {
 		n4s_bk_guard( 'n4s_bk_import' );
-		$ok  = 0;
-		$bad = 0;
-		$dir = n4s_bk_dir();
-		$f   = isset( $_FILES['bk_files'] ) ? $_FILES['bk_files'] : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		$ok     = 0;
+		$bad    = 0;
+		$dir    = n4s_bk_dir();
+		$before = array_keys( n4s_bk_sets() );
+		$f      = isset( $_FILES['bk_files'] ) ? $_FILES['bk_files'] : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		if ( $f && is_array( $f['name'] ) ) {
 			foreach ( $f['name'] as $i => $name ) {
 				$name = basename( (string) $name );
-				if ( UPLOAD_ERR_OK !== (int) $f['error'][ $i ] || ! is_uploaded_file( $f['tmp_name'][ $i ] ) || ! preg_match( '/^\d{8}-\d{6}-[a-f0-9]{4}-(manifest\.json|db\d+\.sql\.gz(\.n4s)?|(plugins|themes|uploads|others|core)\d*\.zip)$/', $name ) ) {
+				if ( UPLOAD_ERR_OK !== (int) $f['error'][ $i ] || ! is_uploaded_file( $f['tmp_name'][ $i ] ) ) {
 					++$bad;
 					continue;
 				}
-				if ( move_uploaded_file( $f['tmp_name'][ $i ], $dir . '/' . $name ) ) {
-					++$ok;
+				if ( n4s_bk_name_ok( $name ) ) {
+					if ( move_uploaded_file( $f['tmp_name'][ $i ], $dir . '/' . $name ) ) {
+						++$ok;
+					} else {
+						++$bad;
+					}
+				} elseif ( '.zip' === strtolower( substr( $name, -4 ) ) ) {
+					n4s_bk_import_bundle( $f['tmp_name'][ $i ], $ok, $bad ); // komplettes Sicherungs-ZIP
 				} else {
 					++$bad;
 				}
 			}
 		}
-		$n = n4s_bk_rescan();
-		n4s_apps_notice( $ok ? 'success' : 'error', sprintf( n4s_t( '%1$d Datei(en) übernommen, %2$d abgelehnt (Namen müssen der Form von n4s Backup entsprechen), %3$d neue Sicherung(en) erkannt.', '%1$d file(s) accepted, %2$d rejected (names must match the n4s backup form), %3$d new backup(s) detected.' ), $ok, $bad, $n ), false );
+		n4s_bk_rescan();
+		$new = array_values( array_diff( array_keys( n4s_bk_sets() ), $before ) );
+		n4s_apps_notice( $ok ? 'success' : 'error', sprintf( n4s_t( '%1$d Datei(en) übernommen, %2$d abgelehnt (erlaubt sind die Dateien einer n4s-Sicherung oder ein komplettes Sicherungs-ZIP), %3$d neue Sicherung(en) erkannt.', '%1$d file(s) accepted, %2$d rejected (allowed are the files of an n4s backup or a complete backup ZIP), %3$d new backup(s) detected.' ), $ok, $bad, count( $new ) ), false );
+		if ( 1 === count( $new ) ) {
+			wp_safe_redirect( admin_url( 'admin.php?page=n4s-backup&restore=' . rawurlencode( $new[0] ) ) );
+			exit;
+		}
 		n4s_apps_back( false, 'n4s-backup' );
 	}
 );
@@ -203,6 +256,37 @@ add_action(
 		$file = isset( $_GET['file'] ) ? basename( sanitize_text_field( wp_unslash( $_GET['file'] ) ) ) : '';
 		$set  = isset( $_GET['set'] ) ? sanitize_text_field( wp_unslash( $_GET['set'] ) ) : '';
 		$sets = n4s_bk_sets();
+		if ( '__zip' === $file && isset( $sets[ $set ] ) && class_exists( 'ZipArchive' ) ) { // komplette Sicherung als eine ZIP-Datei
+			$dir   = n4s_bk_dir();
+			$files = array_merge( array_keys( $sets[ $set ]['parts'] ), array( $set . '-manifest.json' ) );
+			$tmp   = wp_tempnam( 'n4s-backup.zip' );
+			$z     = new ZipArchive();
+			if ( ! $tmp || true !== $z->open( $tmp, ZipArchive::OVERWRITE ) ) {
+				wp_die( esc_html( n4s_t( 'Die ZIP-Datei kann nicht angelegt werden.', 'The ZIP file cannot be created.' ) ), '', array( 'response' => 500 ) );
+			}
+			foreach ( $files as $bf ) {
+				if ( is_file( $dir . '/' . $bf ) ) {
+					$z->addFile( $dir . '/' . $bf, $bf );
+					$z->setCompressionName( $bf, ZipArchive::CM_STORE ); // die Teile sind schon gepackt
+				}
+			}
+			if ( true !== $z->close() ) {
+				wp_delete_file( $tmp );
+				wp_die( esc_html( n4s_t( 'Die ZIP-Datei konnte nicht abgeschlossen werden (Speicherplatz?).', 'The ZIP file could not be finished (disk space?).' ) ), '', array( 'response' => 500 ) );
+			}
+			nocache_headers();
+			header( 'Content-Type: application/zip' );
+			header( 'Content-Disposition: attachment; filename="n4s-backup-' . $set . '.zip"' );
+			header( 'Content-Length: ' . filesize( $tmp ) );
+			$fh = fopen( $tmp, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+			while ( ! feof( $fh ) ) {
+				echo fread( $fh, 1048576 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Dateiinhalt.
+				flush();
+			}
+			fclose( $fh ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+			wp_delete_file( $tmp );
+			exit;
+		}
 		$path = n4s_bk_dir() . '/' . $file;
 		if ( ! isset( $sets[ $set ] ) || ( ! isset( $sets[ $set ]['parts'][ $file ] ) && $file !== $set . '-manifest.json' ) || ! is_file( $path ) ) {
 			wp_die( esc_html( n4s_t( 'Datei nicht gefunden.', 'File not found.' ) ), '', array( 'response' => 404 ) );
@@ -317,6 +401,9 @@ function n4s_bk_render() {
 			echo '<button type="button" class="button button-primary n4s-bk-restore" data-set="' . esc_attr( $id ) . '" data-parts="' . esc_attr( wp_json_encode( array_keys( $chips ) ) ) . '" data-enc="' . ( ! empty( $s['encrypted'] ) ? 1 : 0 ) . '" data-diff="' . $diff . '" data-old="' . esc_attr( $s['site'] ) . '">' . esc_html( n4s_t( 'Wiederherstellen', 'Restore' ) ) . '</button>';
 			if ( ! empty( $s['local'] ) ) {
 				echo '<span class="n4s-bk-dl"><button type="button" class="button n4s-bk-dlb" aria-expanded="false">' . esc_html( n4s_t( 'Herunterladen', 'Download' ) ) . '</button><div class="n4s-bk-dlm" hidden>';
+				if ( class_exists( 'ZipArchive' ) ) {
+					echo '<a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=n4s_bk_download&set=' . rawurlencode( $id ) . '&file=__zip' ), 'n4s_bk_dl' ) ) . '"><b>' . esc_html( n4s_t( 'Komplette Sicherung als ZIP', 'Complete backup as ZIP' ) ) . '</b></a>';
+				}
 				foreach ( array_merge( array_keys( $s['parts'] ), array( $id . '-manifest.json' ) ) as $f ) {
 					echo '<a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=n4s_bk_download&set=' . rawurlencode( $id ) . '&file=' . rawurlencode( $f ) ), 'n4s_bk_dl' ) ) . '">' . esc_html( $f ) . '</a>';
 				}
@@ -329,9 +416,9 @@ function n4s_bk_render() {
 	}
 	echo '<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid #eef0f5">';
 	n4s_apps_form_head( 'n4s_bk_import', true );
-	echo '<input type="file" name="bk_files[]" multiple accept=".zip,.gz,.n4s,.json"> <button type="submit" class="button">' . esc_html( n4s_t( 'Sicherungsdateien hochladen', 'Upload backup files' ) ) . '</button></form>';
+	echo '<input type="file" name="bk_files[]" multiple accept=".zip,.gz,.n4s,.json"> <button type="submit" class="button">' . esc_html( n4s_t( 'ZIP oder Sicherungsdateien hochladen', 'Upload ZIP or backup files' ) ) . '</button></form>';
 	n4s_apps_post_form( 'n4s_bk_rescan', array(), n4s_t( 'Ordner neu einlesen', 'Rescan folder' ) );
-	echo '<span class="description">' . esc_html( n4s_t( 'Zum Umziehen auf eine andere Seite: alle Dateien einer Sicherung dort hochladen (oder in den Sicherungsordner kopieren), neu einlesen und wiederherstellen.', 'To move to another site: upload all files of a backup there (or copy them into the backup folder), rescan and restore.' ) ) . '</span></div></div>';
+	echo '<span class="description">' . esc_html( n4s_t( 'Zum Umziehen auf eine andere Seite: das komplette Sicherungs-ZIP (Herunterladen → „Komplette Sicherung als ZIP“) oder die einzelnen Dateien hochladen; danach öffnet sich die Wiederherstellung. Größte Datei laut Server: ' . size_format( wp_max_upload_size() ) . '. Größere Sicherungen per FTP in den Sicherungsordner kopieren und „Ordner neu einlesen“.', 'To move to another site: upload the complete backup ZIP (Download → "Complete backup as ZIP") or the single files; the restore then opens. Largest file allowed by the server: ' . size_format( wp_max_upload_size() ) . '. Copy larger backups into the backup folder by FTP and use "Rescan folder".' ) ) . '</span></div></div>';
 
 	/* --- Zeitplan und Einstellungen --- */
 	$iv = n4s_bk_intervals();
@@ -457,6 +544,7 @@ function n4s_bk_script( $resume, $names ) {
 		. '$("n4s-bk-rgo").addEventListener("click",function(){var p=[].slice.call($("n4s-bk-rparts").querySelectorAll("input:checked")).map(function(i){return i.value});if(!p.length||!confirm(T.ask))return;$("n4s-bk-rdlg").close();begin({op:"restore",set:cur.getAttribute("data-set"),parts:p,sr:$("n4s-bk-sr").checked&&cur.getAttribute("data-diff")==="1"?1:"",pre:$("n4s-bk-pre").checked?1:"",pass:$("n4s-bk-pw").value},T.rest+" ")});'
 		. 'function ty(sel){var f=sel.closest("form");[].forEach.call(f.querySelectorAll("[data-t]"),function(d){d.hidden=d.getAttribute("data-t")!==sel.value;[].forEach.call(d.querySelectorAll("input"),function(i){i.disabled=d.hidden})})}'
 		. '[].forEach.call(document.querySelectorAll(".n4s-bk-type"),function(s){ty(s);s.addEventListener("change",function(){ty(s)})});'
+		. 'var rq=new URLSearchParams(location.search).get("restore");if(rq)[].forEach.call(document.querySelectorAll(".n4s-bk-restore"),function(b){if(b.getAttribute("data-set")===rq)b.click()});'
 		. ( $resume ? 'begin2();function begin2(){$("n4s-bk-prog").hidden=false;$("n4s-bk-start").disabled=true;$("n4s-bk-full").disabled=true;$("n4s-bk-reload").hidden=true;loop(T.start+" ")}' : '' )
 		. '})();</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Skript aus festen Texten, Werte per wp_json_encode.
 }
