@@ -7,8 +7,8 @@
 defined( 'ABSPATH' ) || exit;
 
 /** Schalterzeile: Titel, Beschreibung, Schalter (Checkbox mit Name). */
-function n4s_apps_ui_toggle( $name, $on, $title, $desc = '' ) {
-	echo '<div class="n4s-set"><div><b>' . esc_html( $title ) . '</b>' . ( '' !== $desc ? '<small>' . esc_html( $desc ) . '</small>' : '' ) . '</div><label class="n4s-sw"><input type="checkbox" name="' . esc_attr( $name ) . '" value="1"' . checked( ! empty( $on ), true, false ) . '><span class="screen-reader-text">' . esc_html( $title ) . '</span></label></div>';
+function n4s_apps_ui_toggle( $name, $on, $title, $desc = '', $disabled = false ) {
+	echo '<div class="n4s-set"><div><b>' . esc_html( $title ) . '</b>' . ( '' !== $desc ? '<small>' . esc_html( $desc ) . '</small>' : '' ) . '</div><label class="n4s-sw"><input type="checkbox" name="' . esc_attr( $name ) . '" value="1"' . checked( ! empty( $on ), true, false ) . ( $disabled ? ' disabled' : '' ) . '><span class="screen-reader-text">' . esc_html( $title ) . '</span></label></div>';
 }
 
 /**
