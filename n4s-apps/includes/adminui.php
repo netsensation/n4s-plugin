@@ -301,7 +301,7 @@ function n4s_apps_tab_overview() {
 function n4s_apps_ui_css() {
 	return <<<'N4SCSS'
 .n4s-ui{margin:0 20px 0 2px;color:#1d2433}
-.n4s-ui .n4s-top{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e3e6ee;border-radius:12px;padding:12px 20px;margin:14px 0 14px}
+.n4s-ui .n4s-top .n4s-for{align-self:flex-end;position:relative;top:3px;margin-left:-4px;font:700 24px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;letter-spacing:-.01em;color:#0C0E10}.n4s-ui .n4s-top{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e3e6ee;border-radius:12px;padding:12px 20px;margin:14px 0 14px}
 .n4s-ui .n4s-logo{display:inline-flex;height:26px}.n4s-ui .n4s-ver{margin-left:auto;font-size:12px;color:#6b7385}
 .n4s-ui .n4s-layout{display:flex;gap:18px;align-items:flex-start}
 .n4s-ui .n4s-side{flex:0 0 190px;background:#fff;border:1px solid #e3e6ee;border-radius:12px;padding:10px;position:sticky;top:42px}

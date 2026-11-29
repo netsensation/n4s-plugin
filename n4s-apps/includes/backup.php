@@ -936,6 +936,7 @@ function n4s_bk_ph_retain( &$job ) {
 
 function n4s_bk_target_types() {
 	return array(
+		'local'  => n4s_t( 'Lokaler Ordner auf dem Server (z. B. anderes Laufwerk)', 'Local folder on the server (e.g. another drive)' ),
 		'ftp'    => 'FTP / FTPS',
 		'webdav' => 'WebDAV (z. B. Nextcloud)',
 		's3'     => n4s_t( 'S3-kompatibel (AWS, Backblaze B2, Wasabi, MinIO …)', 'S3-compatible (AWS, Backblaze B2, Wasabi, MinIO …)' ),
@@ -996,6 +997,12 @@ function n4s_bk_ph_upload( &$job, $end ) {
 /** Datei auf ein Ziel übertragen: true oder Fehlertext. */
 function n4s_bk_t_put( $t, $path, $name ) {
 	switch ( $t['type'] ) {
+		case 'local':
+			$d = n4s_bk_local_dir( $t );
+			if ( ! is_string( $d ) || '' === $d || '/' !== substr( $d, -1 ) ) {
+				return n4s_t( 'Ordner nicht nutzbar: ', 'Folder not usable: ' ) . ( is_string( $d ) ? $d : '' );
+			}
+			return @copy( $path, $d . $name ) ? true : n4s_t( 'Kopieren fehlgeschlagen (Platz oder Rechte?)', 'Copy failed (space or permissions?)' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
 		case 'ftp':
 			$c = n4s_bk_ftp_open( $t );
 			if ( ! is_resource( $c ) && ! is_object( $c ) ) {
@@ -1023,6 +1030,12 @@ function n4s_bk_t_put( $t, $path, $name ) {
 /** Datei von einem Ziel holen: true oder Fehlertext. */
 function n4s_bk_t_get( $t, $name, $dest ) {
 	switch ( $t['type'] ) {
+		case 'local':
+			$d = n4s_bk_local_dir( $t );
+			if ( ! is_string( $d ) || '/' !== substr( $d, -1 ) || ! is_file( $d . $name ) ) {
+				return n4s_t( 'Datei nicht im Ordner gefunden', 'File not found in the folder' );
+			}
+			return @copy( $d . $name, $dest ) ? true : n4s_t( 'Kopieren fehlgeschlagen', 'Copy failed' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
 		case 'ftp':
 			$c = n4s_bk_ftp_open( $t );
 			if ( ! is_resource( $c ) && ! is_object( $c ) ) {
@@ -1043,6 +1056,12 @@ function n4s_bk_t_get( $t, $name, $dest ) {
 
 function n4s_bk_t_del( $t, $name ) {
 	switch ( $t['type'] ) {
+		case 'local':
+			$d = n4s_bk_local_dir( $t, false );
+			if ( is_string( $d ) && '/' === substr( $d, -1 ) && is_file( $d . $name ) ) {
+				wp_delete_file( $d . $name );
+			}
+			return true;
 		case 'ftp':
 			$c = n4s_bk_ftp_open( $t );
 			if ( is_resource( $c ) || is_object( $c ) ) {
@@ -1065,6 +1084,12 @@ function n4s_bk_t_test( $t ) {
 	if ( 'mail' === $t['type'] ) {
 		return true;
 	}
+	if ( 'local' === $t['type'] ) {
+		$d = n4s_bk_local_dir( $t );
+		if ( ! is_string( $d ) || '/' !== substr( $d, -1 ) ) {
+			return (string) $d;
+		}
+	}
 	$tmp = n4s_bk_dir() . '/test-' . bin2hex( random_bytes( 3 ) ) . '.tmp';
 	file_put_contents( $tmp, 'n4s backup test' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 	$r = n4s_bk_t_put( $t, $tmp, 'n4s-test.txt' );
@@ -1073,6 +1098,38 @@ function n4s_bk_t_test( $t ) {
 		n4s_bk_t_del( $t, 'n4s-test.txt' );
 	}
 	return $r;
+}
+
+/** Lokaler Zielordner mit abschließendem „/“ (wird angelegt und geschützt) oder Fehlertext. */
+function n4s_bk_local_dir( $t, $create = true ) {
+	$d = str_replace( '\\', '/', trim( (string) $t['dir'] ) );
+	if ( '' === $d || ( '/' !== $d[0] && ! preg_match( '#^[A-Za-z]:/#', $d ) ) ) {
+		return n4s_t( 'Bitte einen absoluten Pfad angeben (z. B. /var/backups/seite).', 'Please give an absolute path (e.g. /var/backups/site).' );
+	}
+	if ( false !== strpos( $d, '..' ) || false !== strpos( $d, "\0" ) ) {
+		return n4s_t( 'Der Pfad darf kein „..“ enthalten.', 'The path must not contain "..".' );
+	}
+	$d = rtrim( $d, '/' ) . '/';
+	$own = rtrim( str_replace( '\\', '/', n4s_bk_dir( false ) ), '/' ) . '/';
+	if ( $d === $own ) {
+		return n4s_t( 'Das ist der Sicherungsordner dieser Seite selbst.', 'That is this site\'s own backup folder.' );
+	}
+	if ( $create && ! is_dir( $d ) && ! wp_mkdir_p( $d ) ) {
+		return n4s_t( 'Der Ordner kann nicht angelegt werden.', 'The folder cannot be created.' );
+	}
+	if ( $create && ! wp_is_writable( $d ) ) {
+		return n4s_t( 'Der Ordner ist nicht beschreibbar.', 'The folder is not writable.' );
+	}
+	// Liegt der Ordner im Web-Verzeichnis, gegen Abruf sperren.
+	$web = rtrim( str_replace( '\\', '/', ABSPATH ), '/' ) . '/';
+	if ( $create && 0 === strpos( $d, $web ) ) {
+		foreach ( array( 'index.php' => "<?php\n// Silence is golden.\n", '.htaccess' => "Require all denied\n<IfModule !mod_authz_core.c>\nOrder allow,deny\nDeny from all\n</IfModule>\n" ) as $f => $c ) {
+			if ( ! file_exists( $d . $f ) ) {
+				file_put_contents( $d . $f, $c ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+			}
+		}
+	}
+	return $d;
 }
 
 function n4s_bk_http_err( $r ) {
