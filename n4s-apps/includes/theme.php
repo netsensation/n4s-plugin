@@ -137,6 +137,44 @@ add_filter(
 	1000
 );
 
+/* ------------------------------------------------------------------ Theme n4s CI: Untermenüs im Hauptmenü */
+
+/**
+ * Das Theme n4s CI gibt im Hauptmenü nur die oberste Ebene aus (wp_nav_menu mit Tiefe 1) und blendet verschachtelte Listen aus
+ * (.n4s-nav ul ul{display:none}). Solange das Theme das nicht selbst kann, erlaubt n4s Apps dort drei Ebenen und zeigt sie als
+ * Aufklappmenü (Maus, Fokus, Tippen) oder, im Menü-Knopf der schmalen Fenster, eingerückt darunter.
+ */
+function n4s_theme_ci_submenus() {
+	return 'n4s-ci' === get_template();
+}
+
+add_filter(
+	'wp_nav_menu_args',
+	function ( $args ) {
+		if ( n4s_theme_ci_submenus() && isset( $args['theme_location'] ) && 'primary' === $args['theme_location'] && isset( $args['depth'] ) && 1 === (int) $args['depth'] ) {
+			$args['depth'] = 3;
+		}
+		return $args;
+	},
+	1001
+);
+
+add_action(
+	'wp_head',
+	function () {
+		if ( ! n4s_theme_ci_submenus() ) {
+			return;
+		}
+		echo '<style id="n4s-ci-sub">.n4s-nav li{position:relative}.n4s-nav .menu-item-has-children>a:after{content:"\25BE";font-size:.75em;margin-left:.4em;opacity:.7}'
+			. '@media(min-width:1280px){.n4s-header .n4s-nav ul ul{display:none;position:absolute;left:0;top:100%;z-index:60;min-width:230px;flex-direction:column;flex-wrap:nowrap;gap:2px;background:var(--n4s-black,#0c0e10);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:.4rem;box-shadow:0 12px 32px rgba(0,0,0,.45)}'
+			. '.n4s-header .n4s-nav li:hover>ul,.n4s-header .n4s-nav li:focus-within>ul,.n4s-header .n4s-nav li.n4s-open>ul{display:flex}.n4s-nav ul ul a{white-space:nowrap}.n4s-header .n4s-nav ul ul ul{left:100%;top:-.4rem}}'
+			. '@media(max-width:1279px){.n4s-header .n4s-nav ul ul{display:block;position:static;padding:0 0 0 1rem}.n4s-nav .menu-item-has-children>a:after{content:none}}</style>'
+			. '<script id="n4s-ci-sub-js">document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest(".n4s-nav .menu-item-has-children>a");var open=document.querySelectorAll(".n4s-nav li.n4s-open");if(!a){[].forEach.call(open,function(l){l.classList.remove("n4s-open")});return}'
+			. 'if(!window.matchMedia("(hover:none) and (min-width:1280px)").matches)return;var li=a.parentNode;if(!li.classList.contains("n4s-open")){e.preventDefault();[].forEach.call(open,function(l){if(!l.contains(li))l.classList.remove("n4s-open")});li.classList.add("n4s-open")}});</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- feste Vorlage.
+	},
+	99
+);
+
 /* ------------------------------------------------------------------ Sichtbarkeit je Menüpunkt, Anmelden/Abmelden */
 
 /** Sichtbarkeit eines Menüpunkts: array( mode => all|guest|user|roles, roles => [...] ). */
