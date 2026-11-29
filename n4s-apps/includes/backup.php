@@ -34,6 +34,7 @@ function n4s_bk_defaults() {
 		'mail'        => '',
 		'mail_when'   => 'always',
 		'targets'     => array(),
+		'full_keep'   => 3,
 		'maint_restore' => 1,
 		'maint_backup'  => 0,
 		'maint_pre'     => 0,
@@ -250,6 +251,10 @@ function n4s_bk_start_backup( $parts, $trigger = 'manual', $extra = array() ) {
 		return new WP_Error( 'n4s_bk_busy', n4s_t( 'Es läuft bereits ein Auftrag.', 'A job is already running.' ) );
 	}
 	$names = n4s_bk_part_names();
+	$full  = ! empty( $extra['full'] );
+	if ( $full ) { // Vollbackup: alles, auch Kerndateien und alle Tabellen der Datenbank
+		$parts = array_keys( $names );
+	}
 	$parts = array_values( array_intersect( array_keys( $names ), (array) $parts ) );
 	if ( ! $parts ) {
 		return new WP_Error( 'n4s_bk_none', n4s_t( 'Bitte mindestens einen Bestandteil wählen.', 'Please choose at least one part.' ) );
@@ -282,7 +287,8 @@ function n4s_bk_start_backup( $parts, $trigger = 'manual', $extra = array() ) {
 		'id'      => $id,
 		'state'   => 'running',
 		'trigger' => $trigger,
-		'label'   => isset( $extra['label'] ) ? (string) $extra['label'] : '',
+		'label'   => isset( $extra['label'] ) ? (string) $extra['label'] : ( $full ? n4s_t( 'Vollbackup', 'Full backup' ) : '' ),
+		'full'    => $full ? 1 : 0,
 		'started' => time(),
 		'parts'   => $parts,
 		'only'    => isset( $extra['only'] ) ? $extra['only'] : array(),
@@ -477,7 +483,7 @@ function n4s_bk_ph_db( &$job, $end ) {
 			if ( isset( $r[1] ) && 'BASE TABLE' !== $r[1] ) {
 				continue;
 			}
-			if ( $o['all_tables'] || 0 === strpos( $r[0], $wpdb->prefix ) ) {
+			if ( $o['all_tables'] || ! empty( $job['full'] ) || 0 === strpos( $r[0], $wpdb->prefix ) ) {
 				$tables[] = $r[0];
 			}
 		}
@@ -859,6 +865,7 @@ function n4s_bk_ph_sums( &$job ) {
 		'time'      => $job['started'],
 		'trigger'   => $job['trigger'],
 		'label'     => $job['label'],
+		'full'      => ! empty( $job['full'] ) ? 1 : 0,
 		'site'      => site_url(),
 		'home'      => home_url(),
 		'prefix'    => $wpdb->prefix,
@@ -960,11 +967,13 @@ function n4s_bk_delete_set( $id, $remote = true ) {
 /** Aufbewahrung: Anzahl getrennt für Sicherungen mit Dateien und reine Datenbank-Sicherungen, optional nach Alter. */
 function n4s_bk_ph_retain( &$job ) {
 	$o     = n4s_bk_opt();
-	$buckets = array( 'files' => array(), 'db' => array(), 'special' => array() );
+	$buckets = array( 'files' => array(), 'db' => array(), 'special' => array(), 'full' => array() );
 	foreach ( n4s_bk_sets() as $id => $s ) {
 		$tr = isset( $s['trigger'] ) ? $s['trigger'] : '';
 		if ( in_array( $tr, array( 'preupdate', 'prerestore' ), true ) ) {
 			$buckets['special'][] = $id;
+		} elseif ( ! empty( $s['full'] ) ) {
+			$buckets['full'][] = $id;
 		} else {
 			$hasfiles = false;
 			foreach ( $s['parts'] as $p ) {
@@ -975,7 +984,7 @@ function n4s_bk_ph_retain( &$job ) {
 			$buckets[ $hasfiles ? 'files' : 'db' ][] = $id;
 		}
 	}
-	$keep   = array( 'files' => max( 1, (int) $o['files_keep'] ), 'db' => max( 1, (int) $o['db_keep'] ), 'special' => 3 );
+	$keep   = array( 'files' => max( 1, (int) $o['files_keep'] ), 'db' => max( 1, (int) $o['db_keep'] ), 'special' => 3, 'full' => max( 1, (int) $o['full_keep'] ) );
 	$gone   = 0;
 	$sets   = n4s_bk_sets();
 	foreach ( $buckets as $b => $ids ) {
@@ -1929,7 +1938,7 @@ function n4s_bk_ajax_do( $op ) {
 	{
 		if ( 'start' === $op ) {
 			$parts = isset( $_POST['parts'] ) ? array_map( 'sanitize_key', (array) wp_unslash( $_POST['parts'] ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-			$r     = n4s_bk_start_backup( $parts, 'manual' );
+			$r     = n4s_bk_start_backup( $parts, 'manual', array( 'full' => ! empty( $_POST['full'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification
 			if ( is_wp_error( $r ) ) {
 				wp_send_json_error( array( 'message' => $r->get_error_message() ) );
 			}
