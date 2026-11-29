@@ -194,7 +194,16 @@ function n4s_bk_log( &$job, $text, $level = 'info' ) {
 /** Läuft ein Auftrag? (Ein seit 30 Minuten unveränderter gilt als abgestürzt.) */
 function n4s_bk_running() {
 	$j = n4s_bk_job_get();
-	return ( $j && 'running' === $j['state'] && time() - (int) $j['updated'] < 1800 ) ? $j : null;
+	if ( $j && 'running' === $j['state'] && time() - (int) $j['updated'] >= 1800 ) {
+		// Abgestürzt oder liegen geblieben: beenden, damit nichts hängt (auch der Wartungsmodus wird wieder ausgeschaltet).
+		$j['state'] = 'error';
+		$j['error'] = n4s_t( 'Der Auftrag wurde nicht beendet (abgebrochen oder abgestürzt).', 'The job did not finish (aborted or crashed).' );
+		n4s_bk_log( $j, $j['error'], 'error' );
+		n4s_bk_job_end( $j );
+		n4s_bk_job_put( $j );
+		return null;
+	}
+	return ( $j && 'running' === $j['state'] ) ? $j : null;
 }
 
 /** Kurzfassung für Oberfläche und Werkzeuge. */
@@ -335,6 +344,22 @@ function n4s_bk_run( $budget = 0 ) {
 	}
 	$job = n4s_bk_job_get();
 	if ( $job && 'running' === $job['state'] ) {
+		// Wurde der vorige Aufruf mitten in einem Schritt beendet (PHP-Fehler, Zeitgrenze), steht noch „active“: dreimal
+		// hintereinander im selben Schritt heißt Absturz, dann endet der Auftrag mit einer klaren Meldung statt ewig zu hängen.
+		if ( ! empty( $job['active'] ) ) {
+			$job['crash'] = ( isset( $job['crash'] ) ? (int) $job['crash'] : 0 ) + 1;
+			$cur          = isset( $job['phases'][ $job['ph'] ] ) ? $job['phases'][ $job['ph'] ] : '';
+			n4s_bk_log( $job, sprintf( n4s_t( 'Der Schritt „%s“ wurde unterbrochen (Versuch %d).', 'The step "%s" was interrupted (attempt %d).' ), n4s_bk_phase_label( $cur, $job['type'] ), $job['crash'] ), 'warn' );
+			if ( $job['crash'] >= 3 ) {
+				$job['state'] = 'error';
+				$job['error'] = sprintf( n4s_t( 'Der Schritt „%s“ ist mehrfach abgestürzt. Bitte das PHP-Fehlerprotokoll des Servers prüfen.', 'The step "%s" crashed repeatedly. Please check the server\'s PHP error log.' ), n4s_bk_phase_label( $cur, $job['type'] ) );
+				n4s_bk_log( $job, $job['error'], 'error' );
+			}
+		}
+		if ( 'running' === $job['state'] ) {
+			$job['active'] = 1;
+			n4s_bk_job_put( $job );
+		}
 		$end = microtime( true ) + ( $budget > 0 ? $budget : n4s_bk_budget() );
 		while ( 'running' === $job['state'] && microtime( true ) < $end ) {
 			if ( $job['ph'] >= count( $job['phases'] ) ) {
@@ -360,6 +385,10 @@ function n4s_bk_run( $budget = 0 ) {
 		}
 		if ( in_array( $job['state'], array( 'done', 'error' ), true ) ) {
 			n4s_bk_job_end( $job );
+		}
+		$job['active'] = 0;
+		if ( 'running' === $job['state'] ) {
+			$job['crash'] = 0; // der Schritt ist durchgelaufen
 		}
 		n4s_bk_job_put( $job );
 	}
@@ -1397,18 +1426,21 @@ function n4s_bk_start_restore( $set_id, $parts, $opts ) {
 		return new WP_Error( 'n4s_bk_none', n4s_t( 'Bitte mindestens einen Bestandteil wählen.', 'Please choose at least one part.' ) );
 	}
 	global $wpdb;
+	// Erst die Dateien, dann die Datenbank: So fehlen Plugins und das Theme nicht, wenn die Datenbank schon auf sie verweist
+	// (WordPress schaltet ein fehlendes Theme auf ein Standardtheme zurück), und ein Fehler bei der Datenbank lässt die Dateien nicht aus.
 	$phases = array( 'fetch' );
 	foreach ( $parts as $p ) {
-		if ( 'db' === $p ) {
-			$phases[] = 'rdb';
-			if ( ! empty( $set['prefix'] ) && $set['prefix'] !== $wpdb->prefix ) {
-				$phases[] = 'prefix';
-			}
-			if ( ! empty( $opts['sr'] ) && ( rtrim( $set['site'], '/' ) !== rtrim( site_url(), '/' ) || rtrim( $set['home'], '/' ) !== rtrim( home_url(), '/' ) ) ) {
-				$phases[] = 'sr';
-			}
-		} else {
+		if ( 'db' !== $p ) {
 			$phases[] = 'rfiles:' . $p;
+		}
+	}
+	if ( in_array( 'db', $parts, true ) ) {
+		$phases[] = 'rdb';
+		if ( ! empty( $set['prefix'] ) && $set['prefix'] !== $wpdb->prefix ) {
+			$phases[] = 'prefix';
+		}
+		if ( ! empty( $opts['sr'] ) && ( rtrim( $set['site'], '/' ) !== rtrim( site_url(), '/' ) || rtrim( $set['home'], '/' ) !== rtrim( home_url(), '/' ) ) ) {
+			$phases[] = 'sr';
 		}
 	}
 	$phases[] = 'finish';
@@ -1454,6 +1486,8 @@ function n4s_bk_restore_options_back( $job ) {
 	foreach ( $job['saved'] as $k => $v ) {
 		if ( null !== $v ) {
 			update_option( $k, $v, false );
+		} else {
+			delete_option( $k ); // gab es vorher nicht: Einstellungen der Sicherung (Zeitpläne, Wartungsmodus usw.) nicht übernehmen
 		}
 	}
 }
@@ -1594,33 +1628,49 @@ function n4s_bk_ph_prefix( &$job ) {
 	return true;
 }
 
-/** Suchen und Ersetzen mit Beachtung serialisierter Daten. */
+/**
+ * Suchen und Ersetzen mit Beachtung serialisierter Daten. Serialisierte Werte werden als Zeichenkette bearbeitet (Längenangaben
+ * s:N:"…" werden neu berechnet), ohne unserialize(): so gehen auch Objekte und Klassen, die gerade nicht geladen sind
+ * (unserialize mit allowed_classes=false liefert unvollständige Objekte, deren Änderung einen Fehler auslöst).
+ */
 function n4s_bk_sr_value( $v, $pairs ) {
-	if ( is_array( $v ) ) {
-		foreach ( $v as $k => $x ) {
-			$v[ $k ] = n4s_bk_sr_value( $x, $pairs );
-		}
-		return $v;
-	}
-	if ( is_object( $v ) ) {
-		foreach ( get_object_vars( $v ) as $k => $x ) {
-			$v->$k = n4s_bk_sr_value( $x, $pairs );
-		}
-		return $v;
-	}
 	if ( ! is_string( $v ) || '' === $v ) {
 		return $v;
 	}
 	if ( is_serialized( $v ) ) {
-		$u = @unserialize( $v, array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize
-		if ( false !== $u || 'b:0;' === $v ) {
-			return serialize( n4s_bk_sr_value( $u, $pairs ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
-		}
+		return n4s_bk_sr_serialized( $v, $pairs );
 	}
 	foreach ( $pairs as $p ) {
 		$v = str_replace( $p[0], $p[1], $v );
 	}
 	return $v;
+}
+
+function n4s_bk_sr_serialized( $s, $pairs ) {
+	$out = '';
+	$i   = 0;
+	$n   = strlen( $s );
+	while ( $i < $n ) {
+		$j = strpos( $s, 's:', $i );
+		if ( false === $j ) {
+			$out .= substr( $s, $i );
+			break;
+		}
+		$out .= substr( $s, $i, $j - $i );
+		if ( preg_match( '/\Gs:(\d+):"/', $s, $m, 0, $j ) ) {
+			$len   = (int) $m[1];
+			$start = $j + strlen( $m[0] );
+			if ( $start + $len + 2 <= $n && '";' === substr( $s, $start + $len, 2 ) ) {
+				$new  = n4s_bk_sr_value( substr( $s, $start, $len ), $pairs );
+				$out .= 's:' . strlen( $new ) . ':"' . $new . '";';
+				$i    = $start + $len + 2;
+				continue;
+			}
+		}
+		$out .= 's:';
+		$i    = $j + 2;
+	}
+	return $out;
 }
 
 function n4s_bk_ph_sr( &$job, $end ) {
