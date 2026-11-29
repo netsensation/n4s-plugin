@@ -342,7 +342,7 @@ function n4s_theme_bar_html( $which ) {
 			'container'      => false,
 			'menu_class'     => 'n4s-bar-list',
 			'menu_id'        => '',
-			'depth'          => 1,
+			'depth'          => 3,
 			'fallback_cb'    => '__return_empty_string',
 			'echo'           => false,
 		)
@@ -366,6 +366,13 @@ function n4s_theme_bar_html( $which ) {
 			. '.n4s-bar .n4s-bar-inner{max-width:var(--container,1170px);margin:0 auto;padding:6px 15px;display:flex}'
 			. '.n4s-bar .n4s-bar-list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:2px 18px}'
 			. '.n4s-bar a{color:inherit;text-decoration:none}.n4s-bar a:hover{text-decoration:underline}'
+			. '.n4s-bar li{position:relative}.n4s-bar .sub-menu{list-style:none;margin:0;padding:6px 0;position:absolute;left:0;top:100%;min-width:200px;background:var(--n4s-bar-bg,var(--n4s-bar-bg-auto,var(--nv-site-bg,#fff)));color:var(--n4s-bar-tx,var(--n4s-bar-tx-auto,var(--nv-text-color,inherit)));border:1px solid rgba(127,127,127,.25);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.18);display:none;z-index:100001}'
+			. '.n4s-bar .sub-menu li{display:block}.n4s-bar .sub-menu a{display:block;padding:6px 14px;white-space:nowrap}.n4s-bar .sub-menu a:hover{background:rgba(127,127,127,.15);text-decoration:none}'
+			. '.n4s-bar li:hover>.sub-menu,.n4s-bar li:focus-within>.sub-menu,.n4s-bar li.n4s-open>.sub-menu{display:block}.n4s-bar .sub-menu .sub-menu{left:100%;top:-7px}'
+			. '.n4s-bar-footer .sub-menu{top:auto;bottom:100%}.n4s-bar-footer .sub-menu .sub-menu{bottom:auto;top:-7px}'
+			. '.n4s-bar[data-align=right] .n4s-bar-list>li>.sub-menu{left:auto;right:0}.n4s-bar[data-align=right] .sub-menu .sub-menu{left:auto;right:100%}'
+			. '.n4s-bar[data-align=center] .n4s-bar-list>li>.sub-menu{left:50%;transform:translateX(-50%)}'
+			. '.n4s-bar .menu-item-has-children>a:after{content:"\\25BE";font-size:.75em;margin-left:5px;opacity:.7}.n4s-bar .sub-menu .menu-item-has-children>a:after{content:"\\25B8";float:right;margin-left:12px}'
 			. 'body.n4s-no-header .n4s-bar-header,body.n4s-no-hmenu .n4s-bar-header,body.n4s-no-footer .n4s-bar-footer,body.n4s-no-fmenu .n4s-bar-footer{display:none}</style>'
 			. '<script id="n4s-bar-js">document.addEventListener("DOMContentLoaded",function(){function bg(e){while(e){var c=getComputedStyle(e).backgroundColor;if(c&&c!=="rgba(0, 0, 0, 0)"&&c!=="transparent")return c;e=e.parentElement}return""}'
 			. 'function sync(b,sels){if(!b)return;for(var i=0;i<sels.length;i++){var el=document.querySelector(sels[i]);if(el){b.style.setProperty("--n4s-bar-bg-auto",bg(el));b.style.setProperty("--n4s-bar-tx-auto",getComputedStyle(el).color);return}}}'
@@ -387,8 +394,11 @@ function n4s_theme_bar_html( $which ) {
 			. 'var c=[th].concat(cand());'
 			. 'c.forEach(function(e){var p=getComputedStyle(e).position,i=mine.indexOf(e);if(p==="fixed"||p==="sticky"){var w=off+"px";if(e.style.top!==w)e.style.setProperty("top",w,"important");if(i<0)mine.push(e)}else if(i>=0){e.style.removeProperty("top");mine.splice(i,1)}})}'
 			. 'function go(){if(!raf)raf=requestAnimationFrame(function(){raf=0;fit(false)})}function rs(){fit(true)}fit(true);window.addEventListener("resize",rs);if(top&&th)window.addEventListener("scroll",go,{passive:true});window.addEventListener("load",rs)}</script>';
+		// Berührungsgeräte (kein Hover): erstes Tippen auf einen Punkt mit Untermenü klappt es auf, zweites folgt dem Link.
+		$out .= '<script id="n4s-bar-sub-js">document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest(".n4s-bar .menu-item-has-children>a");var open=document.querySelectorAll(".n4s-bar li.n4s-open");if(!a){[].forEach.call(open,function(l){l.classList.remove("n4s-open")});return}'
+			. 'if(!window.matchMedia("(hover:none)").matches)return;var li=a.parentNode;if(!li.classList.contains("n4s-open")){e.preventDefault();[].forEach.call(open,function(l){if(!l.contains(li))l.classList.remove("n4s-open")});li.classList.add("n4s-open")}});</script>';
 	}
-	return $out . '<div class="n4s-bar ' . ( $hdr ? 'n4s-bar-header' : 'n4s-bar-footer' ) . '"' . ( $style ? ' style="' . esc_attr( $style ) . '"' : '' ) . ( $hdr ? '' : ' data-n4s-move' ) . ( ! empty( $o['sticky'] ) ? ' data-n4s-sticky="1"' : '' ) . ( $hdr && ! empty( $o['sticky'] ) && ! empty( $o['pinhdr'] ) ? ' data-n4s-pinhdr="1"' : '' ) . '><div class="n4s-bar-inner" style="justify-content:' . $just[ $al ] . '">' . $menu . '</div></div>';
+	return $out . '<div class="n4s-bar ' . ( $hdr ? 'n4s-bar-header' : 'n4s-bar-footer' ) . '"' . ( $style ? ' style="' . esc_attr( $style ) . '"' : '' ) . ( $hdr ? '' : ' data-n4s-move' ) . ( ! empty( $o['sticky'] ) ? ' data-n4s-sticky="1"' : '' ) . ( $hdr && ! empty( $o['sticky'] ) && ! empty( $o['pinhdr'] ) ? ' data-n4s-pinhdr="1"' : '' ) . ' data-align="' . esc_attr( $al ) . '"><div class="n4s-bar-inner" style="justify-content:' . $just[ $al ] . '">' . $menu . '</div></div>';
 }
 
 add_action(
