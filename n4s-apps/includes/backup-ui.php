@@ -252,7 +252,7 @@ function n4s_bk_render() {
 	if ( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ) {
 		echo '<div class="notice notice-warning inline"><p>' . esc_html( n4s_t( 'WP-Cron ist abgeschaltet (DISABLE_WP_CRON): Zeitpläne laufen nur, wenn der Server wp-cron.php regelmäßig aufruft.', 'WP-Cron is disabled (DISABLE_WP_CRON): schedules only run if the server calls wp-cron.php regularly.' ) ) . '</p></div>';
 	}
-	echo '<style>.n4s-ui [hidden]{display:none!important}.n4s-bar{height:10px;background:#e3e6ee;border-radius:6px;overflow:hidden;margin:8px 0}.n4s-bar i{display:block;height:100%;width:0;background:#5b4bdb;transition:width .3s}#n4s-bk-log{max-height:160px;overflow:auto;background:#f6f7fb;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:12px;white-space:pre-wrap}.n4s-bk-parts label{display:inline-block;margin:0 14px 6px 0}.n4s-bk-chip{display:inline-block;background:#eceaff;color:#4a3bc7;border-radius:10px;padding:1px 8px;margin:0 4px 2px 0;font-size:12px}.n4s-bk-tbl td{vertical-align:top}.n4s-bk-act{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.n4s-ui .n4s-dlg label.blk{display:block;margin:6px 0}</style>';
+	echo '<style>.n4s-ui [hidden]{display:none!important}.n4s-bar{height:10px;background:#e3e6ee;border-radius:6px;overflow:hidden;margin:8px 0}.n4s-bar i{display:block;height:100%;width:0;background:#5b4bdb;transition:width .3s}#n4s-bk-log{max-height:160px;overflow:auto;background:#f6f7fb;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:12px;white-space:pre-wrap}.n4s-bk-parts label{display:inline-block;margin:0 14px 6px 0}.n4s-bk-chip{display:inline-block;background:#eceaff;color:#4a3bc7;border-radius:10px;padding:1px 8px;margin:0 4px 2px 0;font-size:12px}.n4s-bk-tbl td{vertical-align:top}.n4s-bk-act{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.n4s-bk-dl{position:relative;display:inline-block}.n4s-bk-dlm{position:absolute;right:0;top:100%;margin-top:4px;min-width:260px;background:#fff;border:1px solid #e3e6ee;border-radius:10px;box-shadow:0 6px 20px rgba(20,24,40,.15);padding:6px;z-index:20}.n4s-bk-dlm a{display:block;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:12px;word-break:break-all}.n4s-bk-dlm a:hover{background:#eceaff}.n4s-ui .n4s-dlg label.blk{display:block;margin:6px 0}</style>';
 
 	/* --- Jetzt sichern --- */
 	$last  = $sets ? reset( $sets ) : null;
@@ -316,11 +316,11 @@ function n4s_bk_render() {
 			$diff = ( rtrim( $s['site'], '/' ) !== rtrim( site_url(), '/' ) || rtrim( $s['home'], '/' ) !== rtrim( home_url(), '/' ) ) ? 1 : 0;
 			echo '<button type="button" class="button button-primary n4s-bk-restore" data-set="' . esc_attr( $id ) . '" data-parts="' . esc_attr( wp_json_encode( array_keys( $chips ) ) ) . '" data-enc="' . ( ! empty( $s['encrypted'] ) ? 1 : 0 ) . '" data-diff="' . $diff . '" data-old="' . esc_attr( $s['site'] ) . '">' . esc_html( n4s_t( 'Wiederherstellen', 'Restore' ) ) . '</button>';
 			if ( ! empty( $s['local'] ) ) {
-				echo '<details><summary class="button">' . esc_html( n4s_t( 'Herunterladen', 'Download' ) ) . '</summary><div style="position:absolute;background:#fff;border:1px solid #e3e6ee;border-radius:8px;padding:8px 10px;z-index:5">';
+				echo '<span class="n4s-bk-dl"><button type="button" class="button n4s-bk-dlb" aria-expanded="false">' . esc_html( n4s_t( 'Herunterladen', 'Download' ) ) . '</button><div class="n4s-bk-dlm" hidden>';
 				foreach ( array_merge( array_keys( $s['parts'] ), array( $id . '-manifest.json' ) ) as $f ) {
-					echo '<a style="display:block" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=n4s_bk_download&set=' . rawurlencode( $id ) . '&file=' . rawurlencode( $f ) ), 'n4s_bk_dl' ) ) . '">' . esc_html( $f ) . '</a>';
+					echo '<a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=n4s_bk_download&set=' . rawurlencode( $id ) . '&file=' . rawurlencode( $f ) ), 'n4s_bk_dl' ) ) . '">' . esc_html( $f ) . '</a>';
 				}
-				echo '</div></details>';
+				echo '</div></span>';
 			}
 			n4s_apps_post_form( 'n4s_bk_delete', array( 'set' => $id, 'remote' => '1' ), n4s_t( 'Löschen', 'Delete' ), 'button', n4s_t( 'Diese Sicherung wirklich löschen (auch auf den Speicherzielen)?', 'Really delete this backup (also on the storage targets)?' ) );
 			echo '</div></td></tr>';
@@ -449,6 +449,7 @@ function n4s_bk_script( $resume, $names ) {
 		. 'function loop(head){post({op:"step"}).then(function(j){if(!j||!j.success)throw 0;fails=0;var s=j.data;if(s.token)tok=s.token;if(s.next)head=T.rest;show(s,head);if(s.state==="running"){setTimeout(function(){loop(head)},s.busy?3000:150)}else end(s)}).catch(function(){if(++fails>40){$("n4s-bk-txt").textContent=T.lost;return}setTimeout(function(){loop(head)},4000)})}'
 		. 'function begin(d,head){$("n4s-bk-prog").hidden=false;$("n4s-bk-cancel").hidden=false;$("n4s-bk-reload").hidden=true;$("n4s-bk-txt").style.color="";$("n4s-bk-start").disabled=true;$("n4s-bk-full").disabled=true;post(d).then(function(j){if(!j||!j.success){$("n4s-bk-txt").textContent=T.err+((j&&j.data&&j.data.message)||"");$("n4s-bk-start").disabled=false;$("n4s-bk-full").disabled=false;return}if(j.data.token)tok=j.data.token;show(j.data,head);loop(head)}).catch(function(){$("n4s-bk-txt").textContent=T.lost})}'
 		. '$("n4s-bk-start").addEventListener("click",function(){var p=[].slice.call($("n4s-bk-pick").querySelectorAll("input:checked")).map(function(i){return i.value});begin({op:"start",parts:p},T.start+" ")});'
+		. 'document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".n4s-bk-dlb");[].forEach.call(document.querySelectorAll(".n4s-bk-dlm"),function(m){var own=b&&m.parentNode===b.parentNode;m.hidden=own?!m.hidden:true;m.parentNode.querySelector(".n4s-bk-dlb").setAttribute("aria-expanded",m.hidden?"false":"true")})});'
 		. '$("n4s-bk-full").addEventListener("click",function(){if(!confirm(T.full))return;begin({op:"start",full:1},T.start+" ")});'
 		. '$("n4s-bk-cancel").addEventListener("click",function(){if(!confirm(T.cancel))return;post({op:"cancel"}).then(function(j){if(j&&j.success)end(j.data)})});'
 		. '$("n4s-bk-reload").addEventListener("click",function(){location.href=location.pathname+"?page=n4s-backup"});'
