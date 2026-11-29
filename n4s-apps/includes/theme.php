@@ -479,7 +479,7 @@ function n4s_theme_nav_html( $cfg ) {
 	$out = '';
 	if ( ! $css ) {
 		$css = true;
-		$out = '<style>.n4s-nav-al-mitte{text-align:center}.n4s-nav-al-rechts{text-align:right}.n4s-nav-al-mitte .n4s-nav-list{justify-content:center}.n4s-nav-al-rechts .n4s-nav-list{justify-content:flex-end}.n4s-nav-liste.n4s-nav-al-rechts .n4s-nav-list ul{padding-left:0;padding-right:1em}.n4s-nav .n4s-nav-list,.n4s-nav .n4s-nav-list ul{list-style:none;margin:0;padding:0}.n4s-nav .n4s-nav-list ul{padding-left:1em}.n4s-nav a{text-decoration:none}.n4s-nav-liste .n4s-nav-list>li{margin:0 0 .4em}.n4s-nav-zeile .n4s-nav-list{display:flex;flex-wrap:wrap;gap:.4em 1.2em}.n4s-nav-zeile .n4s-nav-list li{position:relative}.n4s-nav-zeile .n4s-nav-list ul{display:none;position:absolute;left:0;top:100%;z-index:99;min-width:12em;margin:2px 0 0;padding:.4em;background:var(--n4s-nav-bg,#fff);border:1px solid rgba(127,127,127,.3);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.15);flex-direction:column;gap:.3em}'
+		$out = '<style>.n4s-nav-al-mitte{text-align:center}.n4s-nav-al-rechts{text-align:right}.n4s-nav-al-mitte .n4s-nav-list{justify-content:center}.n4s-nav-al-rechts .n4s-nav-list{justify-content:flex-end}.n4s-nav-liste.n4s-nav-al-rechts .n4s-nav-list ul{padding-left:0;padding-right:1em}.n4s-addnav .n4s-nav-list,.n4s-addnav .n4s-nav-list ul{list-style:none;margin:0;padding:0}.n4s-addnav .n4s-nav-list ul{padding-left:1em}.n4s-addnav a{text-decoration:none}.n4s-nav-liste .n4s-nav-list>li{margin:0 0 .4em}.n4s-nav-zeile .n4s-nav-list{display:flex;flex-wrap:wrap;gap:.4em 1.2em}.n4s-nav-zeile .n4s-nav-list li{position:relative}.n4s-nav-zeile .n4s-nav-list ul{display:none;position:absolute;left:0;top:100%;z-index:99;min-width:12em;margin:2px 0 0;padding:.4em;background:var(--n4s-nav-bg,#fff);border:1px solid rgba(127,127,127,.3);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.15);flex-direction:column;gap:.3em}'
 			. '.n4s-nav-zeile .n4s-nav-list li:hover>ul,.n4s-nav-zeile .n4s-nav-list li:focus-within>ul,.n4s-nav-zeile .n4s-nav-list li.n4s-open>ul{display:flex}.n4s-nav-zeile .n4s-nav-list ul a{display:block;padding:.3em .6em;white-space:nowrap}.n4s-nav-zeile .n4s-nav-list ul a:not(.n4s-btn):hover{background:rgba(127,127,127,.15);border-radius:4px}'
 			. '.n4s-nav-al-mitte.n4s-nav-zeile .n4s-nav-list>li>ul{left:50%;transform:translateX(-50%)}.n4s-nav-al-rechts.n4s-nav-zeile .n4s-nav-list>li>ul{left:auto;right:0}.n4s-nav-btn .n4s-nav-list ul a.n4s-btn{padding:.5em 1em}'
 			. '.n4s-nav-zeile .menu-item-has-children>a:after{content:"\\25BE";font-size:.75em;margin-left:.4em;opacity:.7}.n4s-nav-btn .n4s-nav-list{gap:.6em}.n4s-nav-btn .n4s-btn{margin:0}</style>';
@@ -500,7 +500,7 @@ function n4s_theme_nav_html( $cfg ) {
 		array(
 			'menu'            => $id,
 			'container'       => 'nav',
-			'container_class' => 'n4s-nav n4s-nav-' . ( $btn ? 'zeile n4s-nav-btn' : $stil ) . ' n4s-nav-al-' . $al . ( '' !== $kl ? ' ' . $kl : '' ),
+			'container_class' => 'n4s-addnav n4s-nav-' . ( $btn ? 'zeile n4s-nav-btn' : $stil ) . ' n4s-nav-al-' . $al . ( '' !== $kl ? ' ' . $kl : '' ),
 			'menu_class'      => 'n4s-nav-list',
 			'menu_id'         => '',
 			'depth'           => $tief,
