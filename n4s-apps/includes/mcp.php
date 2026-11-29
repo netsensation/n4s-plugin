@@ -607,6 +607,7 @@ function n4s_mcp_maint_view() {
 		'ips'             => count( array_filter( preg_split( '/\r\n|\r|\n/', (string) $o['ips'] ) ) ),
 		'urls'            => count( array_filter( preg_split( '/\r\n|\r|\n/', (string) $o['urls'] ) ) ),
 		'app_schnittstellen' => (bool) $o['rest_apps'],
+		'ki_schnittstelle'  => (bool) $o['rest_mcp'],
 		'freigabelinks'   => count( array_filter( $o['links'], function ( $l ) { return (int) $l['exp'] > time(); } ) ),
 	);
 }

@@ -32,7 +32,7 @@ function n4s_bk_defaults() {
 		'keep_local'  => 1,
 		'split_mb'    => 200,
 		'mail'        => '',
-		'mail_when'   => 'always',
+		'mail_when'   => 'error',
 		'targets'     => array(),
 		'full_keep'   => 3,
 		'maint_restore' => 1,
