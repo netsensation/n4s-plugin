@@ -519,9 +519,9 @@ function n4s_theme_nav_html( $cfg ) {
 	if ( ! $css ) {
 		$css = true;
 		$out = '<style>.n4s-nav-al-mitte{text-align:center}.n4s-nav-al-rechts{text-align:right}.n4s-nav-al-mitte .n4s-nav-list{justify-content:center}.n4s-nav-al-rechts .n4s-nav-list{justify-content:flex-end}.n4s-nav-liste.n4s-nav-al-rechts .n4s-nav-list ul{padding-left:0;padding-right:1em}.n4s-addnav .n4s-nav-list,.n4s-addnav .n4s-nav-list ul{list-style:none;margin:0;padding:0}.n4s-addnav .n4s-nav-list ul{padding-left:1em}.n4s-addnav a{text-decoration:none}.n4s-nav-liste .n4s-nav-list>li{margin:0 0 .4em}.n4s-nav-zeile .n4s-nav-list{display:flex;flex-wrap:wrap;gap:.4em 1.2em}.n4s-nav-zeile .n4s-nav-list li{position:relative}.n4s-nav-zeile .n4s-nav-list ul{display:none;position:absolute;left:0;top:100%;z-index:99;min-width:12em;margin:2px 0 0;padding:.4em;background:var(--n4s-nav-bg,#fff);border:1px solid rgba(127,127,127,.3);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.15);flex-direction:column;gap:.3em}'
-			. '.n4s-nav-zeile .n4s-nav-list li:hover>ul,.n4s-nav-zeile .n4s-nav-list li:focus-within>ul,.n4s-nav-zeile .n4s-nav-list li.n4s-open>ul{display:flex}.n4s-nav-zeile .n4s-nav-list ul a{display:block;padding:.3em .6em;white-space:nowrap}.n4s-nav-zeile .n4s-nav-list ul a:not(.n4s-btn):hover{background:rgba(127,127,127,.15);border-radius:4px}'
-			. '.n4s-nav-al-mitte.n4s-nav-zeile .n4s-nav-list>li>ul{left:50%;transform:translateX(-50%)}.n4s-nav-al-rechts.n4s-nav-zeile .n4s-nav-list>li>ul{left:auto;right:0}.n4s-nav-btn .n4s-nav-list ul a.n4s-btn{padding:.5em 1em}'
-			. '.n4s-nav-zeile .menu-item-has-children>a:after{content:"\\25BE";font-size:.75em;margin-left:.4em;opacity:.7}.n4s-nav-btn .n4s-nav-list{gap:.6em}.n4s-nav-btn .n4s-btn{margin:0}</style>';
+			. '.n4s-nav-zeile .n4s-nav-list li:hover>ul,.n4s-nav-zeile .n4s-nav-list li:focus-within>ul,.n4s-nav-zeile .n4s-nav-list li.n4s-open>ul{display:flex}.n4s-nav-zeile .n4s-nav-list ul a{display:block;padding:.3em .6em;white-space:nowrap}.n4s-nav-zeile .n4s-nav-list ul a:not(.n4s-sbtn):hover{background:rgba(127,127,127,.15);border-radius:4px}'
+			. '.n4s-nav-al-mitte.n4s-nav-zeile .n4s-nav-list>li>ul{left:50%;transform:translateX(-50%)}.n4s-nav-al-rechts.n4s-nav-zeile .n4s-nav-list>li>ul{left:auto;right:0}.n4s-nav-btn .n4s-nav-list ul a.n4s-sbtn{padding:.5em 1em}'
+			. '.n4s-nav-zeile .menu-item-has-children>a:after{content:"\\25BE";font-size:.75em;margin-left:.4em;opacity:.7}.n4s-nav-btn .n4s-nav-list{gap:.6em}.n4s-nav-btn .n4s-sbtn{margin:0}</style>';
 	}
 	if ( ! empty( $out ) && false === strpos( $out, 'n4s-nav-sub-js' ) ) {
 		$out .= '<script id="n4s-nav-sub-js">document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest(".n4s-nav-zeile .menu-item-has-children>a");var open=document.querySelectorAll(".n4s-nav-zeile li.n4s-open");if(!a){[].forEach.call(open,function(l){l.classList.remove("n4s-open")});return}'
@@ -529,7 +529,7 @@ function n4s_theme_nav_html( $cfg ) {
 			. 'function fit(e){var li=e.target.closest&&e.target.closest(".n4s-addnav li.menu-item-has-children");if(!li)return;var u=li.querySelector(":scope>ul");if(!u)return;u.style.translate="";var r=u.getBoundingClientRect(),vw=document.documentElement.clientWidth,d=0;if(r.left<8)d=8-r.left;else if(r.right>vw-8)d=vw-8-r.right;if(d)u.style.translate=Math.round(d)+"px 0"}document.addEventListener("mouseover",fit);document.addEventListener("focusin",fit);document.addEventListener("click",function(e){requestAnimationFrame(function(){fit(e)})});</script>';
 	}
 	$btn_class = function ( $a ) use ( $stil ) {
-		$a['class'] = trim( ( isset( $a['class'] ) ? $a['class'] . ' ' : '' ) . 'n4s-btn' . ( 'umrandet' === $stil ? ' n4s-btn-outline' : '' ) );
+		$a['class'] = trim( ( isset( $a['class'] ) ? $a['class'] . ' ' : '' ) . 'n4s-sbtn' . ( 'umrandet' === $stil ? ' n4s-sbtn-outline' : '' ) );
 		return $a;
 	};
 	if ( $btn ) { // Links als Buttons im Design der Snippets (Farben und Rundung aus dem Theme)

@@ -135,13 +135,13 @@ function n4s_snippets_style() {
 	$done = true;
 	$c    = n4s_login_colors();
 	$ol   = $c['outside'];
-	$css  = '.n4s-btn{--n4s-bg:var(--primarybtnbg,' . $c['primary'] . ');--n4s-fg:var(--primarybtncolor,' . $c['on'] . ');--n4s-r:var(--primarybtnborderradius,.4em);display:inline-block;box-sizing:border-box;margin:0 .6em .6em 0;padding:.65em 1.4em;border:2px solid var(--n4s-bg);border-radius:var(--n4s-r);background:var(--n4s-bg);color:var(--n4s-fg);font:inherit;font-weight:600;line-height:1.25;text-align:center;text-decoration:none;cursor:pointer;vertical-align:top;transition:filter .15s}'
-		. '.n4s-btn:hover,.n4s-btn:focus-visible{filter:brightness(.92);color:var(--n4s-fg);text-decoration:none}'
-		. '.n4s-btn-outline{--n4s-bg:var(--primarybtnbg,' . $ol . ');--n4s-fg:var(--primarybtncolor,' . n4s_login_on( $ol ) . ');background:transparent;color:var(--n4s-bg)}'
-		. '.n4s-btn-outline:hover,.n4s-btn-outline:focus-visible{background:var(--n4s-bg);color:var(--n4s-fg);filter:none}'
-		. '.n4s-menu{display:flex;flex-wrap:wrap;align-items:center;gap:.4em 1.2em;margin-top:0;margin-bottom:.6em}.n4s-menu .n4s-btn{margin:0}.n4s-menu-buttons,.n4s-menu-umrandet{gap:.6em}'
+	$css  = '.n4s-sbtn{--n4s-bg:var(--primarybtnbg,' . $c['primary'] . ');--n4s-fg:var(--primarybtncolor,' . $c['on'] . ');--n4s-r:var(--primarybtnborderradius,.4em);display:inline-block;box-sizing:border-box;margin:0 .6em .6em 0;padding:.65em 1.4em;border:2px solid var(--n4s-bg);border-radius:var(--n4s-r);background:var(--n4s-bg);color:var(--n4s-fg);font:inherit;font-weight:600;line-height:1.25;text-align:center;text-decoration:none;cursor:pointer;vertical-align:top;transition:filter .15s}'
+		. '.n4s-sbtn:hover,.n4s-sbtn:focus-visible{filter:brightness(.92);color:var(--n4s-fg);text-decoration:none}'
+		. '.n4s-sbtn-outline{--n4s-bg:var(--primarybtnbg,' . $ol . ');--n4s-fg:var(--primarybtncolor,' . n4s_login_on( $ol ) . ');background:transparent;color:var(--n4s-bg)}'
+		. '.n4s-sbtn-outline:hover,.n4s-sbtn-outline:focus-visible{background:var(--n4s-bg);color:var(--n4s-fg);filter:none}'
+		. '.n4s-menu{display:flex;flex-wrap:wrap;align-items:center;gap:.4em 1.2em;margin-top:0;margin-bottom:.6em}.n4s-menu .n4s-sbtn{margin:0}.n4s-menu-buttons,.n4s-menu-umrandet{gap:.6em}'
 		. '.n4s-login{--n4s-r:var(--primarybtnborderradius,.4em);max-width:22em;margin-left:auto;margin-right:auto;text-align:center}.n4s-login-title{margin:0 0 .6em}'
-		. '.n4s-login summary.n4s-btn{display:inline-block;margin:0;list-style:none}.n4s-login summary.n4s-btn::-webkit-details-marker{display:none}.n4s-login summary.n4s-btn::marker{content:""}.n4s-login-box{margin-top:1em}'
+		. '.n4s-login summary.n4s-sbtn{display:inline-block;margin:0;list-style:none}.n4s-login summary.n4s-sbtn::-webkit-details-marker{display:none}.n4s-login summary.n4s-sbtn::marker{content:""}.n4s-login-box{margin-top:1em}'
 		. '.n4s-login p{margin:0 0 12px}.n4s-login .login-username label,.n4s-login .login-password label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}'
 		. '.n4s-login input.input{width:100%;box-sizing:border-box;padding:.75em 1.2em;border:1px solid ' . $c['border'] . ';border-radius:var(--n4s-r);background:' . $c['field'] . ';color:' . $c['text'] . ';font:inherit;text-align:center}'
 		. '.n4s-login .login-remember{font-size:.9em;opacity:.8;text-align:center}.n4s-login .login-remember label{display:inline-flex;align-items:center;justify-content:center;gap:.5em;margin:0;cursor:pointer}.n4s-login .login-submit .button{display:block;width:100%;margin:0;padding:.85em 1.4em}.n4s-login-error{color:#b32d2e}';
@@ -187,7 +187,7 @@ function n4s_snippets_sc_login( $atts ) {
 	$form = str_replace( 'type="text" name="log"', 'type="text" name="log" placeholder="' . esc_attr( n4s_t( 'Benutzername oder E-Mail-Adresse', 'Username or email address' ) ) . '"', $form );
 	$form = str_replace( 'type="password" name="pwd"', 'type="password" name="pwd" placeholder="' . esc_attr( n4s_t( 'Passwort', 'Password' ) ) . '"', $form );
 	$form = preg_replace( '/<input type="(text|password)" name="(log|pwd)"/', '<input type="$1" name="$2" required', $form );
-	$form = str_replace( 'class="button button-primary"', 'class="button button-primary n4s-btn"', $form );
+	$form = str_replace( 'class="button button-primary"', 'class="button button-primary n4s-sbtn"', $form );
 	$form = str_replace( '</form>', '<input type="hidden" name="n4s_login_ref" value="' . esc_attr( $cur ) . '"></form>', $form );
 	$fail = isset( $_GET['n4s_login'] ) && 'fehler' === sanitize_key( wp_unslash( $_GET['n4s_login'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- nur Anzeige einer Meldung.
 	$err  = $fail ? '<p class="n4s-login-error" role="alert">' . esc_html( n4s_t( 'Anmeldung fehlgeschlagen. Bitte Benutzername und Passwort prüfen.', 'Login failed. Please check your username and password.' ) ) . '</p>' : '';
@@ -201,7 +201,7 @@ function n4s_snippets_sc_login( $atts ) {
 	}
 	// Standard: nur ein Button, die Anmeldemaske klappt nach dem Klick auf (ohne JavaScript, bei Fehler offen).
 	$label = '' !== trim( $a['text'] ) ? $a['text'] : n4s_t( 'Anmelden', 'Log in' );
-	return $out . '<details' . ( $fail ? ' open' : '' ) . '><summary class="n4s-btn n4s-btn-outline">' . esc_html( $label ) . '</summary><div class="n4s-login-box">' . $err . $form . '</div></details></div>';
+	return $out . '<details' . ( $fail ? ' open' : '' ) . '><summary class="n4s-sbtn n4s-sbtn-outline">' . esc_html( $label ) . '</summary><div class="n4s-login-box">' . $err . $form . '</div></details></div>';
 }
 
 /** Fehlgeschlagene Anmeldung aus dem Snippet: zurück auf die Seite mit Hinweis statt auf die Anmeldeseite. */
@@ -274,7 +274,7 @@ function n4s_snippets_sc_link( $atts ) {
 
 /** Ein Button im Design der Snippets (Farben und Rundung aus dem Theme). */
 function n4s_snippets_btn( $url, $text, $attrs, $klasse, $outline ) {
-	return '<a class="n4s-snippet n4s-btn' . ( $outline ? ' n4s-btn-outline' : '' ) . ( $klasse ? ' ' . esc_attr( $klasse ) : '' ) . '" href="' . esc_url( $url ) . '"' . $attrs . '>' . esc_html( $text ) . '</a>';
+	return '<a class="n4s-snippet n4s-sbtn' . ( $outline ? ' n4s-sbtn-outline' : '' ) . ( $klasse ? ' ' . esc_attr( $klasse ) : '' ) . '" href="' . esc_url( $url ) . '"' . $attrs . '>' . esc_html( $text ) . '</a>';
 }
 
 /** Button nur für angemeldete Besucher. */
