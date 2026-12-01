@@ -246,10 +246,17 @@ function n4s_mcp_cf7_addr( $v ) {
 }
 
 /** Angaben (Template, Mail, Mail 2, Meldungen) auf die Eigenschaften eines Formulars anwenden: gibt [ Eigenschaften, Fehler ] zurück. */
+/** HTML bereinigen: script, style und iframe samt Inhalt entfernen, dann wie Beitragsinhalt (wp_kses_post). */
+function n4s_mcp_cf7_html( $v ) {
+	$v = preg_replace( '#<(script|style|iframe|object|embed)\b[^>]*>.*?</\1\s*>#is', '', (string) $v );
+	$v = preg_replace( '#<(script|style|iframe|object|embed)\b[^>]*/?>#i', '', $v );
+	return wp_kses_post( $v );
+}
+
 function n4s_mcp_cf7_apply( $props, $a ) {
 	$allow_addr = ! empty( n4s_mcp_opt()['cf7_mail'] );
 	if ( isset( $a['formular'] ) ) {
-		$props['form'] = wp_kses_post( (string) $a['formular'] );
+		$props['form'] = n4s_mcp_cf7_html( $a['formular'] );
 	}
 	foreach ( array( 'mail' => 'mail', 'mail2' => 'mail_2' ) as $in => $key ) {
 		if ( ! isset( $a[ $in ] ) || ! is_array( $a[ $in ] ) ) {
@@ -261,7 +268,7 @@ function n4s_mcp_cf7_apply( $props, $a ) {
 			$m['subject'] = sanitize_text_field( (string) $x['betreff'] );
 		}
 		if ( isset( $x['text'] ) ) {
-			$m['body'] = wp_kses_post( (string) $x['text'] );
+			$m['body'] = n4s_mcp_cf7_html( $x['text'] );
 		}
 		if ( isset( $x['html'] ) ) {
 			$m['use_html'] = filter_var( $x['html'], FILTER_VALIDATE_BOOLEAN ) ? 1 : 0;
