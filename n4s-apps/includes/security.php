@@ -101,6 +101,9 @@ function n4s_sec_t( $de ) {
 			'Keine Sperren in den letzten 24 Stunden.' => 'No lockouts in the last 24 hours.',
 			'Funktionen'                          => 'Features',
 			'Beiträge deaktivieren'               => 'Disable posts',
+			'Kommentare deaktivieren'             => 'Disable comments',
+			'Schließt Kommentare und Pingbacks für alle Inhalte, blendet „Kommentare" im Admin aus (Menü, Admin-Leiste, Dashboard, Einstellungen → Diskussion, Widget „Letzte Kommentare") und blendet vorhandene Kommentare, Kommentar-Feeds und die REST-Kommentare für Besucher aus. Vorhandene Kommentare bleiben in der Datenbank.' => 'Closes comments and pingbacks for all content, hides "Comments" in the admin (menu, admin bar, dashboard, Settings → Discussion, "Recent Comments" widget) and hides existing comments, comment feeds and REST comments for visitors. Existing comments stay in the database.',
+			'Keine Kommentare möglich.'           => 'Comments are switched off.',
 			'Blendet „Beiträge" im Admin aus (Menü, Admin-Leiste, Dashboard, Kategorien, Schlagwörter) und liefert Beiträge, Blog-Seite, Archive, Feeds und die REST-Beiträge für Besucher als 404. Vorhandene Beiträge bleiben in der Datenbank. Voraussetzung: Die Startseite ist eine statische Seite.' => 'Hides "Posts" in the admin (menu, admin bar, dashboard, categories, tags) and returns 404 to visitors for posts, the blog page, archives, feeds and the REST posts routes. Existing posts stay in the database. Requires a static front page.',
 		);
 	}
@@ -133,6 +136,7 @@ function n4s_sec_defaults() {
 		'headers'       => 1,
 		'hidever'       => 1,
 		'noposts'       => 0,
+		'nocomments'    => 0,
 		'nonotices'     => 0,
 		'homeredirect'  => 0,
 		'logouthome'    => 0,
@@ -629,6 +633,133 @@ function n4s_sec_np_head() {
 }
 add_action( 'wp_head', 'n4s_sec_np_head', 0 );
 
+/** 7. Kommentare komplett deaktivieren (Option, standardmäßig aus) */
+function n4s_sec_nc_on() {
+	return ! empty( n4s_sec_opt()['nocomments'] );
+}
+
+/** Kommentare und Pingbacks sind geschlossen, vorhandene Kommentare erscheinen nicht, Kommentar-Feeds und Absenden sind gesperrt. */
+add_filter( 'comments_open', function ( $open ) { return n4s_sec_nc_on() ? false : $open; }, 100 );
+add_filter( 'pings_open', function ( $open ) { return n4s_sec_nc_on() ? false : $open; }, 100 );
+add_filter( 'comments_array', function ( $c ) { return n4s_sec_nc_on() ? array() : $c; }, 100 );
+add_filter( 'get_comments_number', function ( $n ) { return n4s_sec_nc_on() ? 0 : $n; }, 100 );
+add_filter( 'feed_links_show_comments_feed', function ( $show ) { return n4s_sec_nc_on() ? false : $show; }, 100 );
+add_action(
+	'pre_comment_on_post',
+	function () {
+		if ( n4s_sec_nc_on() ) {
+			wp_die( esc_html( n4s_sec_t( 'Keine Kommentare möglich.' ) ), '', array( 'response' => 403 ) );
+		}
+	}
+);
+
+/** Kommentar-Unterstützung aller Inhaltstypen entfernen (Metabox, Spalte, Diskussionsfeld im Editor). */
+add_action(
+	'init',
+	function () {
+		if ( ! n4s_sec_nc_on() ) {
+			return;
+		}
+		foreach ( get_post_types() as $pt ) {
+			if ( post_type_supports( $pt, 'comments' ) ) {
+				remove_post_type_support( $pt, 'comments' );
+			}
+			if ( post_type_supports( $pt, 'trackbacks' ) ) {
+				remove_post_type_support( $pt, 'trackbacks' );
+			}
+		}
+	},
+	100
+);
+
+function n4s_sec_nc_admin() {
+	global $pagenow;
+	if ( ! n4s_sec_nc_on() || wp_doing_ajax() ) {
+		return;
+	}
+	if ( in_array( $pagenow, array( 'edit-comments.php', 'comment.php', 'options-discussion.php' ), true ) ) {
+		wp_safe_redirect( admin_url() );
+		exit;
+	}
+}
+add_action( 'admin_init', 'n4s_sec_nc_admin' );
+
+add_action(
+	'admin_menu',
+	function () {
+		if ( n4s_sec_nc_on() ) {
+			remove_menu_page( 'edit-comments.php' );
+			remove_submenu_page( 'options-general.php', 'options-discussion.php' );
+		}
+	},
+	999
+);
+
+add_action(
+	'admin_bar_menu',
+	function ( $bar ) {
+		if ( n4s_sec_nc_on() ) {
+			$bar->remove_node( 'comments' );
+		}
+	},
+	999
+);
+
+add_action(
+	'wp_dashboard_setup',
+	function () {
+		if ( n4s_sec_nc_on() ) {
+			remove_meta_box( 'dashboard_recent_comments', 'dashboard', 'normal' );
+		}
+	},
+	999
+);
+
+add_action(
+	'widgets_init',
+	function () {
+		if ( n4s_sec_nc_on() ) {
+			unregister_widget( 'WP_Widget_Recent_Comments' );
+		}
+	},
+	100
+);
+
+add_action(
+	'template_redirect',
+	function () {
+		if ( n4s_sec_nc_on() && is_comment_feed() ) {
+			global $wp_query;
+			$wp_query->set_404();
+			status_header( 404 );
+			nocache_headers();
+		}
+	},
+	2
+);
+
+add_filter(
+	'rest_pre_dispatch',
+	function ( $result, $server, $request ) {
+		if ( n4s_sec_nc_on() && ! is_user_logged_in() && preg_match( '#^/wp/v2/comments(/|$)#', $request->get_route() ) ) {
+			return new WP_Error( 'rest_no_route', n4s_sec_t( 'Nicht erlaubt.' ), array( 'status' => 404 ) );
+		}
+		return $result;
+	},
+	10,
+	3
+);
+
+add_filter(
+	'xmlrpc_methods',
+	function ( $m ) {
+		if ( n4s_sec_nc_on() ) {
+			unset( $m['wp.newComment'], $m['wp.getComments'], $m['wp.getComment'], $m['wp.deleteComment'], $m['wp.editComment'], $m['wp.getCommentStatusList'], $m['wp.getCommentCount'] );
+		}
+		return $m;
+	}
+);
+
 /* ---------- Verwaltung ---------- */
 
 function n4s_sec_summary( $s, $compact = false ) {
@@ -881,6 +1012,7 @@ function n4s_sec_render() {
 				'headers'       => $cb( 'headers' ),
 				'hidever'       => $cb( 'hidever' ),
 				'noposts'       => $cb( 'noposts' ),
+				'nocomments'    => $cb( 'nocomments' ),
 				'nonotices'     => $cb( 'nonotices' ),
 				'homeredirect'  => $cb( 'homeredirect' ),
 				'logouthome'    => $cb( 'logouthome' ),
@@ -977,6 +1109,7 @@ function n4s_sec_render() {
 	$c( 'hidever', n4s_sec_t( 'WordPress-Version verbergen' ), n4s_sec_t( 'Entfernt den Generator-Tag und die Versionsnummer an Skript- und Style-Adressen.' ) );
 	echo '</div><h3>' . esc_html( n4s_sec_t( 'Funktionen' ) ) . '</h3><div class="n4s-card">';
 	$c( 'noposts', n4s_sec_t( 'Beiträge deaktivieren' ), n4s_sec_t( 'Blendet „Beiträge" im Admin aus (Menü, Admin-Leiste, Dashboard, Kategorien, Schlagwörter) und liefert Beiträge, Blog-Seite, Archive, Feeds und die REST-Beiträge für Besucher als 404. Vorhandene Beiträge bleiben in der Datenbank. Voraussetzung: Die Startseite ist eine statische Seite.' ) );
+	$c( 'nocomments', n4s_sec_t( 'Kommentare deaktivieren' ), n4s_sec_t( 'Schließt Kommentare und Pingbacks für alle Inhalte, blendet „Kommentare" im Admin aus (Menü, Admin-Leiste, Dashboard, Einstellungen → Diskussion, Widget „Letzte Kommentare") und blendet vorhandene Kommentare, Kommentar-Feeds und die REST-Kommentare für Besucher aus. Vorhandene Kommentare bleiben in der Datenbank.' ) );
 	$c( 'nonotices', n4s_sec_t( 'Admin-Meldungen ausblenden' ), n4s_sec_t( 'Blendet die Meldungen von Plugins und Themes im Admin-Bereich für alle Benutzer aus (Hinweise, Werbung, Bewertungsbitten). Meldungen von WordPress selbst (Updates, Fehler, Einstellungen) und von n4s bleiben sichtbar. Meldungen, die ein Plugin direkt in seine eigene Seite schreibt, lassen sich so nicht ausblenden.' ) );
 	$c( 'homeredirect', n4s_sec_t( 'Nach der Anmeldung zur Startseite' ), n4s_sec_t( 'Leitet nach dem Login auf die Startseite statt in den Admin-Bereich. Ein ausdrücklich angegebenes Ziel (z. B. beim Snippet Anmeldung oder beim Aufruf einer geschützten Seite) bleibt erhalten.' ) );
 	$c( 'logouthome', n4s_sec_t( 'Nach der Abmeldung zur Startseite' ), n4s_sec_t( 'Leitet nach dem Logout auf die Startseite statt auf die Anmeldeseite. Ein ausdrücklich angegebenes Ziel (z. B. ein Abmelde-Link mit redirect_to) bleibt erhalten.' ) );

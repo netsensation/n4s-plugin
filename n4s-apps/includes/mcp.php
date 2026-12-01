@@ -895,7 +895,7 @@ function n4s_mcp_t_set_security( $a ) {
 		'retries' => array( 1, 20 ), 'lockout_min' => array( 1, 1440 ), 'lockouts_long' => array( 1, 20 ), 'long_hours' => array( 1, 720 ),
 		'reset_hours' => array( 1, 720 ), 'notify_fails' => array( 1, 100000 ),
 	);
-	$flags  = array( 'notify', 'show_left', 'enum', 'generic', 'xmlrpc', 'headers', 'hidever', 'noposts', 'nonotices', 'homeredirect', 'logouthome', 'svg' );
+	$flags  = array( 'notify', 'show_left', 'enum', 'generic', 'xmlrpc', 'headers', 'hidever', 'noposts', 'nocomments', 'nonotices', 'homeredirect', 'logouthome', 'svg' );
 	$cur    = n4s_sec_opt();
 	$before = n4s_mcp_sec_safe();
 	$new    = $cur;
