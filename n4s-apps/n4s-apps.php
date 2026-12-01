@@ -2,7 +2,7 @@
 /**
  * Plugin Name: n4s Apps
  * Description: n4s: Rahmen für eigene PHP-Apps und Sicherheit (Anmeldeschutz, Härtung), Funktionen einzeln schaltbar / Framework for custom PHP apps and security (login protection, hardening), features switchable. Shortcode [n4s_app name="..."].
- * Version: 2.55.3
+ * Version: 2.56.0
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: n4s
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'N4S_APPS_VERSION', '2.55.3' );
+define( 'N4S_APPS_VERSION', '2.56.0' );
 define( 'N4S_APPS_FILE', __FILE__ );
 define( 'N4S_APPS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'N4S_APPS_URL', plugin_dir_url( __FILE__ ) );
@@ -48,7 +48,7 @@ function n4s_features() {
 			$theme_old = 1;
 		}
 	}
-	return wp_parse_args( $v, array( 'apps' => 1, 'security' => 0, 'dup' => 0, 'mediareplace' => 0, 'login' => 0, 'theme' => $theme_old, 'mcp' => 0, 'barmenu' => 1, 'pageaccess' => 0, 'snippets' => 1, 'maintenance' => 0, 'backup' => 0 ) );
+	return wp_parse_args( $v, array( 'apps' => 1, 'security' => 0, 'dup' => 0, 'mediareplace' => 0, 'login' => 0, 'admincolor' => 0, 'theme' => $theme_old, 'mcp' => 0, 'barmenu' => 1, 'pageaccess' => 0, 'snippets' => 1, 'maintenance' => 0, 'backup' => 0 ) );
 }
 
 function n4s_feature_on( $key ) {
@@ -459,6 +459,11 @@ if ( n4s_feature_on( 'security' ) ) {
 /** Eigenes Login-Design (Logo und Farben des Themes auf der Anmeldeseite): nur, wenn eingeschaltet. */
 if ( n4s_feature_on( 'login' ) ) {
 	require_once N4S_APPS_DIR . 'includes/login.php';
+}
+
+/** Dashboard-Farben (Admin-Bereich in den Farben des Themes): nur, wenn eingeschaltet. */
+if ( n4s_feature_on( 'admincolor' ) ) {
+	require_once N4S_APPS_DIR . 'includes/admincolor.php';
 }
 
 /** Snippets (Shortcodes für Anmeldung, Link und Button nur für Angemeldete): immer geladen, einzeln im Tab Snippets aktivierbar. */

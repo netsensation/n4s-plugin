@@ -404,6 +404,7 @@ add_action(
 			'dup'          => n4s_t( 'Seite duplizieren', 'Duplicate page' ),
 			'mediareplace' => n4s_t( 'Mediendatei ersetzen', 'Replace media file' ),
 			'login'        => n4s_t( 'Eigenes Login-Design', 'Custom login design' ),
+			'admincolor'   => n4s_t( 'Dashboard-Farben', 'Dashboard colors' ),
 			'theme'        => 'WP-Customize',
 			'mcp'          => n4s_t( 'KI-Anbindung', 'AI connection' ),
 			'barmenu'      => n4s_t( 'n4s Admin-Dropdown', 'n4s admin dropdown' ),
@@ -946,6 +947,10 @@ function n4s_apps_feature_rows() {
 			n4s_t( 'KI-Anbindung (Royal MCP)', 'AI connection (Royal MCP)' ),
 			n4s_t( 'Neuer Tab „KI“: eigene Werkzeuge von n4s Apps für KI-Assistenten über das Plugin Royal MCP (Status, Theme, Snippets, Sicherheit lesen; Änderungen nur nach Freigabe im Tab, standardmäßig aus). Royal MCP wird separat installiert und eingerichtet.', 'New tab "AI": n4s Apps tools for AI assistants via the Royal MCP plugin (read status, theme, snippets, security; changes only after approval in the tab, off by default). Royal MCP is installed and set up separately.' ),
 		),
+		'admincolor'   => array(
+			n4s_t( 'Dashboard-Farben', 'Dashboard colors' ),
+			n4s_t( 'Färbt den Adminbereich (Menü links, Admin-Leiste oben, Buttons und Links) mit der Hauptfarbe des aktiven Themes. Nur Farben, keine Layoutänderung; ausgeschaltet gilt wieder das WordPress-Standarddesign.', 'Colors the admin area (left menu, top admin bar, buttons and links) with the main color of the active theme. Colors only, no layout change; when off, the WordPress default look returns.' ),
+		),
 		'login'        => array(
 			n4s_t( 'Eigenes Login-Design', 'Custom login design' ),
 			n4s_t( 'Ersetzt das Aussehen der WordPress-Anmeldung: Logo der Website statt WordPress-Logo, Farben des aktiven Themes (Hintergrund, Text, Buttons und Links), Logo verlinkt auf die Startseite. Anmeldung, Passwort vergessen und Anmeldeschutz funktionieren unverändert.', 'Replaces the look of the WordPress login: the website logo instead of the WordPress logo, colours of the active theme (background, text, buttons and links), logo links to the home page. Login, lost password and login protection work as before.' ),
@@ -988,7 +993,7 @@ function n4s_apps_tab_features() {
 function n4s_apps_tab_customize() {
 	echo '<h2>Customize</h2>';
 	echo '<h3>' . esc_html( n4s_t( 'Funktionen', 'Features' ) ) . '</h3>';
-	$keys = array( 'dup', 'mediareplace', 'login', 'barmenu', 'pageaccess' );
+	$keys = array( 'dup', 'mediareplace', 'login', 'admincolor', 'barmenu', 'pageaccess' );
 	if ( n4s_feature_on( 'theme' ) && function_exists( 'n4s_theme_simple_mods' ) ) {
 		foreach ( n4s_theme_simple_mods() as $m ) {
 			$keys[] = 'mod_' . $m;
