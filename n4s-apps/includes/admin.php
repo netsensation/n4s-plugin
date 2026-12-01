@@ -25,7 +25,9 @@ function n4s_apps_logo( $dark = false, $size = '' ) {
 
 /** Menü-Icon (Seitenleiste ist dunkel): n4s-Schriftzug, weiß mit cyanfarbener 4. Per CSS, damit WordPress es nicht einfarbig umfärbt. */
 function n4s_apps_icon_css() {
-	$uri = 'data:image/svg+xml;base64,' . base64_encode( n4s_apps_logo( true ) );
+	// Bewusst nicht base64: Das Skript svg-painter.js von WordPress färbt nur base64-Bilder im Menü um (auf die Menüfarbe, das Logo wurde
+	// nach dem Laden einfarbig weiß). Prozent-codiert bleibt die cyanfarbene 4 erhalten.
+	$uri = 'data:image/svg+xml,' . rawurlencode( n4s_apps_logo( true ) );
 	return '#adminmenu #toplevel_page_n4s div.wp-menu-image{background:url(' . $uri . ') center center/22px auto no-repeat;}#adminmenu #toplevel_page_n4s div.wp-menu-image:before{display:none;}';
 }
 
