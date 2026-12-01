@@ -2,7 +2,7 @@
 /**
  * Plugin Name: n4s Apps
  * Description: n4s: Rahmen für eigene PHP-Apps und Sicherheit (Anmeldeschutz, Härtung), Funktionen einzeln schaltbar / Framework for custom PHP apps and security (login protection, hardening), features switchable. Shortcode [n4s_app name="..."].
- * Version: 2.55.2
+ * Version: 2.55.3
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: n4s
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'N4S_APPS_VERSION', '2.55.2' );
+define( 'N4S_APPS_VERSION', '2.55.3' );
 define( 'N4S_APPS_FILE', __FILE__ );
 define( 'N4S_APPS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'N4S_APPS_URL', plugin_dir_url( __FILE__ ) );
@@ -206,7 +206,8 @@ function n4s_apps_badge_html( $which = 'both' ) {
 }
 
 function n4s_apps_badge_css() {
-	echo '<style id="n4s-badge-css">.n4s-badge{display:inline-block;box-sizing:border-box;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;font-size:11px;font-weight:600;line-height:18px;text-align:center;color:#fff;vertical-align:text-top}.n4s-badge{background:#d63638}#wpadminbar .n4s-badge{line-height:18px;height:18px;margin-top:7px;vertical-align:top}</style>';
+	echo '<style id="n4s-badge-css">.n4s-badge{display:inline-block!important;box-sizing:border-box!important;min-width:16px!important;height:16px!important;padding:0 4px!important;margin:-2px 0 0 6px!important;border-radius:8px!important;background:#d63638!important;color:#fff!important;font-size:10px!important;font-weight:600!important;line-height:16px!important;text-align:center!important;vertical-align:middle!important;opacity:.92}'
+		. '#wpadminbar .n4s-badge,#adminmenu .n4s-badge{height:16px!important;line-height:16px!important}</style>';
 }
 add_action( 'admin_head', 'n4s_apps_badge_css' );
 add_action( 'wp_head', function () {
