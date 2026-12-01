@@ -86,7 +86,7 @@ function n4s_apps_ui_failchart( array $s, $fails24 ) {
 		++$i;
 	}
 	$out .= '<text x="0" y="10" font-size="10" fill="#6b7385">' . esc_html( sprintf( n4s_t( 'max. %d pro Tag', 'max. %d per day' ), $max ) ) . '</text></svg></div>';
-	return $out;
+	return '<a class="n4s-linkblock" href="' . esc_url( admin_url( 'admin.php?page=n4s-security' ) ) . '" title="' . esc_attr( n4s_t( 'Zum Anmeldeschutz', 'To the login protection' ) ) . '">' . $out . '</a>';
 }
 
 /** Status-Zeile (nur Anzeige) mit Link zum Tab. */
@@ -273,13 +273,14 @@ function n4s_apps_tab_overview() {
 		$cf_on += empty( $f[ $k ] ) ? 0 : 1;
 	}
 	echo n4s_apps_ui_status( $cf_on > 0, n4s_t( 'Weitere Customize-Funktionen', 'More Customize features' ), sprintf( n4s_t( '%1$d von %2$d an (Seite duplizieren, Mediendatei ersetzen, Login-Design, Admin-Dropdown, Seitenzugriff)', '%1$d of %2$d on (duplicate page, replace media file, login design, admin dropdown, page access)' ), $cf_on, count( $ckeys ) ), 'n4s-theme' ); // phpcs:ignore WordPress.Security.EscapeOutput
-	echo '</section><section class="n4s-card n4s-col"><h3>' . esc_html( n4s_t( 'Sicherheit', 'Security' ) ) . '</h3>';
+	$sec_url = admin_url( 'admin.php?page=n4s-security' );
+	echo '</section><section class="n4s-card n4s-col"><h3>' . ( ! empty( $f['security'] ) ? '<a class="n4s-linkblock" href="' . esc_url( $sec_url ) . '">' . esc_html( n4s_t( 'Sicherheit', 'Security' ) ) . '</a>' : esc_html( n4s_t( 'Sicherheit', 'Security' ) ) ) . '</h3>';
 	if ( $log && function_exists( 'n4s_sec_dt' ) ) {
-		echo '<table class="n4s-tbl"><tr><th>' . esc_html( n4s_t( 'Zeit', 'Time' ) ) . '</th><th>' . esc_html( n4s_t( 'Ereignis', 'Event' ) ) . '</th><th>IP</th></tr>';
+		echo '<a class="n4s-linkblock" href="' . esc_url( $sec_url ) . '" title="' . esc_attr( n4s_t( 'Zum Anmeldeschutz', 'To the login protection' ) ) . '"><table class="n4s-tbl"><tr><th>' . esc_html( n4s_t( 'Zeit', 'Time' ) ) . '</th><th>' . esc_html( n4s_t( 'Ereignis', 'Event' ) ) . '</th><th>IP</th></tr>';
 		foreach ( $log as $l ) {
 			echo '<tr><td>' . esc_html( n4s_sec_dt( $l[0] ) ) . '</td><td>' . esc_html( n4s_sec_event( $l[1] ) ) . '</td><td>' . esc_html( $l[2] ) . '</td></tr>';
 		}
-		echo '</table>';
+		echo '</table></a>';
 	} else {
 		echo '<p class="n4s-lead">' . esc_html( n4s_t( 'Keine Ereignisse im Anmeldeschutz.', 'No events in the login protection.' ) ) . '</p>';
 	}
@@ -320,7 +321,7 @@ function n4s_apps_ui_css() {
 .n4s-ui .n4s-set>div:first-child{flex:1;min-width:0}.n4s-ui .n4s-set small{display:block;color:#6b7385;font-size:12px;margin-top:1px}
 .n4s-ui .n4s-set .n4s-ctl{flex:none;display:flex;align-items:center;gap:6px;margin-left:auto}
 .n4s-ui .n4s-set .n4s-extra{margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.n4s-ui .n4s-swform{margin:0;display:inline-flex}
+.n4s-ui .n4s-swform{margin:0;display:inline-flex}.n4s-ui a.n4s-linkblock{display:block;color:inherit;text-decoration:none;border-radius:8px}.n4s-ui a.n4s-linkblock:hover{box-shadow:0 0 0 2px rgba(91,75,219,.25)}.n4s-ui h3 a.n4s-linkblock{display:inline-block;box-shadow:none}.n4s-ui h3 a.n4s-linkblock:hover{color:#4a3bc7;text-decoration:underline}
 .n4s-ui button.n4s-stat{font:inherit;color:inherit;text-align:left;cursor:pointer;display:block}.n4s-ui button.n4s-stat:hover{border-color:#5b4bdb}.n4s-ui .n4s-dlg{border:1px solid #e3e6ee;border-radius:12px;padding:20px;width:min(520px,92vw);color:#1d2433}.n4s-ui .n4s-dlg::backdrop{background:rgba(20,24,40,.45)}.n4s-ui a.n4s-stat{color:inherit;text-decoration:none;display:block}.n4s-ui a.n4s-stat:hover{border-color:#5b4bdb;box-shadow:0 1px 4px rgba(91,75,219,.15)}
 .n4s-ui .n4s-swtable{border:0!important;background:transparent!important;box-shadow:none!important}
 .n4s-ui .n4s-swtable thead{display:none}

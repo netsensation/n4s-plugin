@@ -46,6 +46,7 @@ function n4s_sec_t( $de ) {
 			'Protokoll leeren'                    => 'Clear log',
 			'Fehlversuch'                         => 'Failed attempt',
 			'Sperre (%d Min.)'                    => 'Lockout (%d min.)',
+			'Sperre (%dh)'                        => 'Lockout (%dh)',
 			'Einstellungen'                       => 'Settings',
 			'Anmeldeschutz'                       => 'Login protection',
 			'Härtung'                             => 'Hardening',
@@ -216,7 +217,11 @@ function n4s_sec_event( $e ) {
 		return n4s_sec_t( 'Fehlversuch' );
 	}
 	if ( preg_match( '/^(?:lock:|Sperre \()(\d+)/', $e, $m ) ) {
-		return sprintf( n4s_sec_t( 'Sperre (%d Min.)' ), (int) $m[1] );
+		$min = (int) $m[1];
+		if ( $min >= 60 && 0 === $min % 60 ) { // volle Stunden als „24h“ statt „1440 Min.“
+			return sprintf( n4s_sec_t( 'Sperre (%dh)' ), $min / 60 );
+		}
+		return sprintf( n4s_sec_t( 'Sperre (%d Min.)' ), $min );
 	}
 	return $e;
 }
