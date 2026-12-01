@@ -360,6 +360,7 @@ function n4s_apps_updates( $force = false, $cached_only = false ) {
 		}
 	}
 	set_transient( 'n4s_apps_updates', $res, DAY_IN_SECONDS );
+	delete_transient( 'n4s_apps_badge' );
 	return $res;
 }
 
@@ -473,6 +474,7 @@ function n4s_apps_catalog_apply( $e, $mode ) {
 		unset( $u['updates'][ $slug ] );
 		set_transient( 'n4s_apps_updates', $u, DAY_IN_SECONDS );
 	}
+	delete_transient( 'n4s_apps_badge' ); // Zahl der App-Updates im Menü neu berechnen
 	return array( 'name' => $name, 'version' => $e['version'] );
 }
 
