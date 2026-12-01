@@ -838,14 +838,17 @@ add_action(
 				$groups[ $g ] = empty( $o['groups'][ $g ] ) ? 0 : 1;
 			}
 			$main = empty( $o['on'] ) ? 0 : 1;
+			$cf7m = empty( $o['cf7_mail'] ) ? 0 : 1;
 			if ( 'on' === $key ) {
 				$main = $on;
+			} elseif ( 'cf7_mail' === $key ) {
+				$cf7m = $on;
 			} elseif ( isset( $groups[ $key ] ) ) {
 				$groups[ $key ] = $on;
 			} else {
 				wp_send_json_error( array( 'message' => 'unknown switch' ), 400 );
 			}
-			update_option( 'n4s_mcp', array( 'on' => $main, 'groups' => $groups ), false );
+			update_option( 'n4s_mcp', array( 'on' => $main, 'cf7_mail' => $cf7m, 'groups' => $groups ), false );
 			wp_send_json_success();
 		}
 		wp_send_json_error( array( 'message' => 'bad request' ), 400 );
@@ -870,7 +873,7 @@ function n4s_apps_autosave_script() {
 		. 'function toast(m,err,keep){var ms=err?9000:5000;if(keep){try{sessionStorage.setItem("n4sToast",JSON.stringify({m:m,err:!!err,until:Date.now()+ms}))}catch(x){}}else{show(m,err,ms)}}'
 		. 'try{var q=JSON.parse(sessionStorage.getItem("n4sToast")||"null");sessionStorage.removeItem("n4sToast");if(q&&q.until>Date.now())show(q.m,q.err,q.until-Date.now())}catch(x){}'
 		. 'document.addEventListener("input",function(e){var f=e.target.closest&&e.target.closest("form");if(f&&!e.target.closest(".n4s-auto"))dirty.add(f)});'
-		. 'document.addEventListener("change",function(e){var i=e.target;if(!i.matches||!i.matches(".n4s-auto input[type=checkbox][name]"))return;var box=i.closest(".n4s-auto"),dk=box.getAttribute("data-kind");if(dk==="snippet"&&i.name.indexOf("snip[")!==0)return;if(dk==="mcp"&&i.name!=="on"&&i.name.indexOf("groups[")!==0)return;var dk2=dk,kind="feature",key=i.name,m=/^on\[(.+)\]$/.exec(i.name),g=/^(?:groups|snip)\[(.+)\]$/.exec(i.name);'
+		. 'document.addEventListener("change",function(e){var i=e.target;if(!i.matches||!i.matches(".n4s-auto input[type=checkbox][name]"))return;var box=i.closest(".n4s-auto"),dk=box.getAttribute("data-kind");if(dk==="snippet"&&i.name.indexOf("snip[")!==0)return;if(dk==="mcp"&&i.name!=="on"&&i.name!=="cf7_mail"&&i.name.indexOf("groups[")!==0)return;var dk2=dk,kind="feature",key=i.name,m=/^on\[(.+)\]$/.exec(i.name),g=/^(?:groups|snip)\[(.+)\]$/.exec(i.name);'
 		. 'if(dk==="snippet"||dk==="mcp"){kind=dk;if(g)key=g[1]}else if(m){kind="module";key=m[1]}else if(i.name.indexOf("mod_")===0){kind="module";key=i.name.slice(4)}'
 		. 'var f=i.closest("form"),keep=f&&dirty.has(f)&&kind==="module",fd=new FormData();fd.append("action","n4s_toggle");fd.append("nonce",N);fd.append("kind",kind);fd.append("key",key);fd.append("on",i.checked?1:0);i.disabled=true;'
 		. 'fetch(U,{method:"POST",credentials:"same-origin",body:fd}).then(function(r){return r.json()}).then(function(j){if(!j||!j.success)throw 0;i.disabled=false;if(keep){toast(T.hint)}else{toast(T.saved,false,true);setTimeout(function(){location.reload()},250)}})'

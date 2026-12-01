@@ -19,8 +19,9 @@ function n4s_mcp_opt() {
 	$o = is_array( $o ) ? $o : array();
 	$g = array_fill_keys( array_keys( n4s_mcp_groups() ), 0 );
 	return array(
-		'on'     => empty( $o['on'] ) ? 0 : 1,
-		'groups' => array_merge( $g, array_map( 'intval', array_intersect_key( isset( $o['groups'] ) && is_array( $o['groups'] ) ? $o['groups'] : array(), $g ) ) ),
+		'on'       => empty( $o['on'] ) ? 0 : 1,
+		'cf7_mail' => empty( $o['cf7_mail'] ) ? 0 : 1, // Empfänger und Absender von Contact-Form-7-Mails dürfen geändert werden
+		'groups'   => array_merge( $g, array_map( 'intval', array_intersect_key( isset( $o['groups'] ) && is_array( $o['groups'] ) ? $o['groups'] : array(), $g ) ) ),
 	);
 }
 
@@ -33,6 +34,7 @@ function n4s_mcp_groups() {
 		'maintenance' => n4s_t( 'Wartungsmodus ein-/ausschalten und planen', 'Switch maintenance mode on/off and schedule' ),
 		'apps'     => n4s_t( 'Apps aktivieren/deaktivieren', 'Activate/deactivate apps' ),
 		'backup'   => n4s_t( 'Backup starten', 'Start a backup' ),
+		'cf7'      => n4s_t( 'Contact Form 7 (Formulare ändern und anlegen, kein Löschen)', 'Contact Form 7 (edit and create forms, no deleting)' ),
 		'media'    => n4s_t( 'Medien hochladen, ändern und ersetzen (kein Löschen)', 'Upload, edit and replace media (no deleting)' ),
 	);
 }
@@ -69,6 +71,9 @@ function n4s_mcp_defs() {
 		'n4s_toggle_app'            => array( 'App aktivieren oder deaktivieren (app aus n4s_list_apps). Löschen, Hochladen und Ändern von Code sind nicht möglich.', array( 'type' => 'object', 'properties' => array( 'app' => array( 'type' => 'string' ), 'active' => $bool ), 'required' => array( 'app', 'active' ) ), 'apps', 'n4s_mcp_t_toggle_app' ),
 		'n4s_list_backups'          => array( 'Backup: vorhandene Sicherungen (ID, Zeit, Inhalt, Größe, Ablage), laufender Auftrag, Zeitpläne und Speicherziele (ohne Zugangsdaten). Nur lesen.', array( 'type' => 'object', 'properties' => $none ), '', 'n4s_mcp_t_list_backups' ),
 		'n4s_start_backup'          => array( 'Backup starten (Funktion „Backup“ muss an sein): teile = Liste aus db, plugins, themes, uploads, others, core (Standard: db); voll = true sichert alles (Vollbackup: alle Bestandteile und alle Tabellen). Der Auftrag läuft im Hintergrund weiter; Stand mit n4s_list_backups abfragen. Wiederherstellen und Löschen sind nur im Tab „Backup“ möglich.', array( 'type' => 'object', 'properties' => array( 'teile' => array( 'type' => 'array', 'items' => array( 'type' => 'string' ) ), 'voll' => $bool ) ), 'backup', 'n4s_mcp_t_start_backup' ),
+		'n4s_cf7_list'              => array( 'Contact Form 7: Formulare mit ID, Titel, Kürzel (Shortcode), Sprache und Feldern (nur Lesen). Mit id: vollständige Einstellungen eines Formulars (Template, Mail, Mail 2, Meldungen). Nur wenn Contact Form 7 aktiv ist.', array( 'type' => 'object', 'properties' => array( 'id' => array( 'type' => 'integer' ) ) ), '', 'n4s_mcp_t_cf7_list' ),
+		'n4s_cf7_update'            => array( 'Contact Form 7: Formular ändern (id aus n4s_cf7_list). Nur die genannten Teile ändern sich: titel, formular (Template mit Feld-Tags), mail und mail2 (je betreff, text, html, zusatz_header; aktiv nur bei mail2), meldungen (Objekt Schlüssel => Text, Schlüssel aus n4s_cf7_list). Empfänger und Absender (empfaenger, absender in mail/mail2) nur, wenn im Tab KI „Empfänger und Absender von Formular-Mails ändern“ eingeschaltet ist. zuruecksetzen = true stellt den Stand vor der letzten KI-Änderung wieder her. Zusatzeinstellungen und Löschen sind nicht möglich.', array( 'type' => 'object', 'properties' => array( 'id' => array( 'type' => 'integer' ), 'titel' => array( 'type' => 'string' ), 'formular' => array( 'type' => 'string' ), 'mail' => array( 'type' => 'object' ), 'mail2' => array( 'type' => 'object' ), 'meldungen' => array( 'type' => 'object' ), 'zuruecksetzen' => $bool ), 'required' => array( 'id' ) ), 'cf7', 'n4s_mcp_t_cf7_update' ),
+		'n4s_cf7_create'            => array( 'Contact Form 7: neues Formular anlegen: titel, optional kopie_von (ID eines vorhandenen Formulars als Vorlage), danach dieselben Angaben wie bei n4s_cf7_update (formular, mail, mail2, meldungen). Ohne kopie_von gilt die Standardvorlage von Contact Form 7. Neue Formulare tragen als Empfänger die Administrator-Adresse der Website, sofern der Schalter für Empfänger im Tab KI aus ist.', array( 'type' => 'object', 'properties' => array( 'titel' => array( 'type' => 'string' ), 'kopie_von' => array( 'type' => 'integer' ), 'formular' => array( 'type' => 'string' ), 'mail' => array( 'type' => 'object' ), 'mail2' => array( 'type' => 'object' ), 'meldungen' => array( 'type' => 'object' ) ), 'required' => array( 'titel' ) ), 'cf7', 'n4s_mcp_t_cf7_create' ),
 		'n4s_list_media'            => array( 'Medien der Mediathek lesen: ID, Titel, Dateiname, Adresse, Typ, Alt-Text, Größe. Filter: suche, typ (image, application/pdf, audio, video, image/svg+xml), limit (höchstens 50), seite.', array( 'type' => 'object', 'properties' => array( 'suche' => array( 'type' => 'string' ), 'typ' => array( 'type' => 'string' ), 'limit' => array( 'type' => 'integer' ), 'seite' => array( 'type' => 'integer' ) ) ), '', 'n4s_mcp_t_list_media' ),
 		'n4s_upload_media'          => array( 'Datei in die Mediathek hochladen: entweder url (https, wird heruntergeladen) oder base64 mit dateiname. Erlaubt: Bilder (jpg, png, gif, webp, avif), SVG (nur wenn unter Sicherheit eingeschaltet, wird bereinigt), PDF, Audio, Video; höchstens 10 MB. Optional titel, alt, beschriftung, beschreibung. Löschen ist nicht möglich.', array( 'type' => 'object', 'properties' => array( 'url' => array( 'type' => 'string' ), 'base64' => array( 'type' => 'string' ), 'dateiname' => array( 'type' => 'string' ), 'titel' => array( 'type' => 'string' ), 'alt' => array( 'type' => 'string' ), 'beschriftung' => array( 'type' => 'string' ), 'beschreibung' => array( 'type' => 'string' ) ) ), 'media', 'n4s_mcp_t_upload_media' ),
 		'n4s_update_media'          => array( 'Angaben einer Mediendatei ändern (id aus n4s_list_media): titel, alt, beschriftung, beschreibung. Nur die genannten ändern sich.', array( 'type' => 'object', 'properties' => array( 'id' => array( 'type' => 'integer' ), 'titel' => array( 'type' => 'string' ), 'alt' => array( 'type' => 'string' ), 'beschriftung' => array( 'type' => 'string' ), 'beschreibung' => array( 'type' => 'string' ) ), 'required' => array( 'id' ) ), 'media', 'n4s_mcp_t_update_media' ),
@@ -85,6 +90,9 @@ add_filter(
 			$tools = array();
 		}
 		foreach ( n4s_mcp_defs() as $name => $d ) {
+			if ( 0 === strpos( $name, 'n4s_cf7_' ) && ! class_exists( 'WPCF7_ContactForm' ) ) {
+				continue; // Contact Form 7 nicht aktiv
+			}
 			if ( '' !== $d[2] && ! n4s_mcp_write_allowed( $d[2] ) ) {
 				continue;
 			}
@@ -178,6 +186,206 @@ function n4s_mcp_t_start_backup( $a ) {
 	return array( 'changed' => true, 'auftrag' => $s );
 }
 
+
+/* ------------------------------------------------------------ Contact Form 7 */
+
+/** Meldungstext-Schlüssel und Zeilen eines Formulars für die Ausgabe. */
+function n4s_mcp_cf7_view( $f, $full = false ) {
+	$row = array(
+		'id'      => (int) $f->id(),
+		'titel'   => $f->title(),
+		'kuerzel' => '[contact-form-7 id="' . $f->id() . '" title="' . $f->title() . '"]',
+		'sprache' => $f->locale(),
+	);
+	$tags = array();
+	foreach ( (array) $f->scan_form_tags() as $t ) {
+		if ( ! empty( $t->name ) ) {
+			$tags[] = $t->type . ' ' . $t->name;
+		}
+	}
+	$row['felder'] = $tags;
+	if ( $full ) {
+		$mail = (array) $f->prop( 'mail' );
+		$m2   = (array) $f->prop( 'mail_2' );
+		$row['formular']  = (string) $f->prop( 'form' );
+		$row['mail']      = array( 'betreff' => (string) ( $mail['subject'] ?? '' ), 'empfaenger' => (string) ( $mail['recipient'] ?? '' ), 'absender' => (string) ( $mail['sender'] ?? '' ), 'text' => (string) ( $mail['body'] ?? '' ), 'html' => ! empty( $mail['use_html'] ), 'zusatz_header' => (string) ( $mail['additional_headers'] ?? '' ) );
+		$row['mail2']     = array( 'aktiv' => ! empty( $m2['active'] ), 'betreff' => (string) ( $m2['subject'] ?? '' ), 'empfaenger' => (string) ( $m2['recipient'] ?? '' ), 'absender' => (string) ( $m2['sender'] ?? '' ), 'text' => (string) ( $m2['body'] ?? '' ), 'html' => ! empty( $m2['use_html'] ) );
+		$row['meldungen'] = (array) $f->prop( 'messages' );
+	}
+	return $row;
+}
+
+function n4s_mcp_t_cf7_list( $a ) {
+	if ( ! class_exists( 'WPCF7_ContactForm' ) ) {
+		return new WP_Error( 'n4s_off', 'Contact Form 7 is not active.' );
+	}
+	if ( ! empty( $a['id'] ) ) {
+		$f = WPCF7_ContactForm::get_instance( absint( $a['id'] ) );
+		return $f ? n4s_mcp_cf7_view( $f, true ) : new WP_Error( 'n4s_bad', 'Form not found.' );
+	}
+	$rows = array();
+	foreach ( (array) WPCF7_ContactForm::find( array( 'posts_per_page' => 100 ) ) as $f ) {
+		$rows[] = n4s_mcp_cf7_view( $f );
+	}
+	return array( 'empfaenger_aenderbar' => ! empty( n4s_mcp_opt()['cf7_mail'] ), 'formulare' => $rows );
+}
+
+/** Empfänger-/Absenderangabe prüfen: E-Mail-Adressen, „Name <adresse>“ oder Mail-Tags wie [_site_admin_email]. */
+function n4s_mcp_cf7_addr( $v ) {
+	$v = trim( preg_replace( '/[\x00-\x1f\x7f]+/', ' ', (string) $v ) ); // „Name <adresse>“ bleibt erhalten (sanitize_text_field würde die Adresse als Tag entfernen)
+	if ( '' === $v ) {
+		return '';
+	}
+	foreach ( array_map( 'trim', explode( ',', $v ) ) as $p ) {
+		$bare = preg_match( '/<([^>]+)>/', $p, $m ) ? $m[1] : $p;
+		if ( ! is_email( $bare ) && ! preg_match( '/^\[[a-z0-9_.\-]+\]$/i', $bare ) ) {
+			return false;
+		}
+	}
+	return $v;
+}
+
+/** Angaben (Template, Mail, Mail 2, Meldungen) auf die Eigenschaften eines Formulars anwenden: gibt [ Eigenschaften, Fehler ] zurück. */
+function n4s_mcp_cf7_apply( $props, $a ) {
+	$allow_addr = ! empty( n4s_mcp_opt()['cf7_mail'] );
+	if ( isset( $a['formular'] ) ) {
+		$props['form'] = wp_kses_post( (string) $a['formular'] );
+	}
+	foreach ( array( 'mail' => 'mail', 'mail2' => 'mail_2' ) as $in => $key ) {
+		if ( ! isset( $a[ $in ] ) || ! is_array( $a[ $in ] ) ) {
+			continue;
+		}
+		$m = isset( $props[ $key ] ) && is_array( $props[ $key ] ) ? $props[ $key ] : array();
+		$x = $a[ $in ];
+		if ( isset( $x['betreff'] ) ) {
+			$m['subject'] = sanitize_text_field( (string) $x['betreff'] );
+		}
+		if ( isset( $x['text'] ) ) {
+			$m['body'] = wp_kses_post( (string) $x['text'] );
+		}
+		if ( isset( $x['html'] ) ) {
+			$m['use_html'] = filter_var( $x['html'], FILTER_VALIDATE_BOOLEAN ) ? 1 : 0;
+		}
+		if ( isset( $x['zusatz_header'] ) ) {
+			$m['additional_headers'] = sanitize_textarea_field( (string) $x['zusatz_header'] );
+		}
+		if ( 'mail2' === $in && isset( $x['aktiv'] ) ) {
+			$m['active'] = filter_var( $x['aktiv'], FILTER_VALIDATE_BOOLEAN ) ? 1 : 0;
+		}
+		foreach ( array( 'empfaenger' => 'recipient', 'absender' => 'sender' ) as $k => $field ) {
+			if ( ! isset( $x[ $k ] ) ) {
+				continue;
+			}
+			if ( ! $allow_addr ) {
+				return array( $props, 'Changing recipient or sender is switched off in n4s Apps (tab KI: "Change recipient and sender of form mails").' );
+			}
+			$v = n4s_mcp_cf7_addr( $x[ $k ] );
+			if ( false === $v ) {
+				return array( $props, $k . ' is not a valid e-mail address or mail tag.' );
+			}
+			$m[ $field ] = $v;
+		}
+		$props[ $key ] = $m;
+	}
+	if ( isset( $a['meldungen'] ) && is_array( $a['meldungen'] ) ) {
+		$msg = isset( $props['messages'] ) && is_array( $props['messages'] ) ? $props['messages'] : array();
+		foreach ( $a['meldungen'] as $k => $t ) {
+			if ( ! array_key_exists( $k, $msg ) ) {
+				return array( $props, 'Unknown message key: ' . sanitize_key( $k ) . '. Keys: ' . implode( ', ', array_keys( $msg ) ) );
+			}
+			$msg[ $k ] = sanitize_text_field( (string) $t );
+		}
+		$props['messages'] = $msg;
+	}
+	return array( $props, '' );
+}
+
+function n4s_mcp_cf7_snapshot( $f ) {
+	return array( 'title' => $f->title(), 'props' => array( 'form' => $f->prop( 'form' ), 'mail' => $f->prop( 'mail' ), 'mail_2' => $f->prop( 'mail_2' ), 'messages' => $f->prop( 'messages' ) ), 'time' => time() );
+}
+
+function n4s_mcp_t_cf7_update( $a ) {
+	if ( ! class_exists( 'WPCF7_ContactForm' ) ) {
+		return new WP_Error( 'n4s_off', 'Contact Form 7 is not active.' );
+	}
+	$id = isset( $a['id'] ) ? absint( $a['id'] ) : 0;
+	$f  = $id ? WPCF7_ContactForm::get_instance( $id ) : null;
+	if ( ! $f ) {
+		return new WP_Error( 'n4s_bad', 'Form not found (id from n4s_cf7_list).' );
+	}
+	$before = n4s_mcp_cf7_view( $f, true );
+	$undo   = get_option( 'n4s_cf7_undo', array() );
+	$undo   = is_array( $undo ) ? $undo : array();
+	if ( ! empty( $a['zuruecksetzen'] ) && filter_var( $a['zuruecksetzen'], FILTER_VALIDATE_BOOLEAN ) ) {
+		if ( empty( $undo[ $id ] ) ) {
+			return new WP_Error( 'n4s_bad', 'No earlier version stored for this form.' );
+		}
+		$f->set_title( $undo[ $id ]['title'] );
+		$f->set_properties( $undo[ $id ]['props'] );
+		$f->save();
+		$f = WPCF7_ContactForm::get_instance( $id );
+		n4s_apps_activity( n4s_t( 'KI: Formular zurückgesetzt: ', 'AI: form restored: ' ) . $f->title() . ' (ID ' . $id . ')', 'KI' );
+		return array( 'changed' => true, 'before' => $before, 'after' => n4s_mcp_cf7_view( $f, true ) );
+	}
+	$snap = n4s_mcp_cf7_snapshot( $f );
+	list( $props, $err ) = n4s_mcp_cf7_apply( $snap['props'], $a );
+	if ( '' !== $err ) {
+		return new WP_Error( 'n4s_bad', $err );
+	}
+	if ( isset( $a['titel'] ) && '' !== trim( (string) $a['titel'] ) ) {
+		$f->set_title( sanitize_text_field( (string) $a['titel'] ) );
+	}
+	$f->set_properties( $props );
+	$f->save();
+	$f     = WPCF7_ContactForm::get_instance( $id );
+	$after = n4s_mcp_cf7_view( $f, true );
+	if ( $before !== $after ) {
+		$undo[ $id ] = $snap;
+		update_option( 'n4s_cf7_undo', array_slice( $undo, -20, 20, true ), false );
+		n4s_apps_activity( n4s_t( 'KI: Formular geändert: ', 'AI: form changed: ' ) . $f->title() . ' (ID ' . $id . ')', 'KI' );
+	}
+	return array( 'changed' => $before !== $after, 'before' => $before, 'after' => $after );
+}
+
+function n4s_mcp_t_cf7_create( $a ) {
+	if ( ! class_exists( 'WPCF7_ContactForm' ) ) {
+		return new WP_Error( 'n4s_off', 'Contact Form 7 is not active.' );
+	}
+	$title = isset( $a['titel'] ) ? sanitize_text_field( (string) $a['titel'] ) : '';
+	if ( '' === $title ) {
+		return new WP_Error( 'n4s_bad', 'titel is required.' );
+	}
+	if ( ! empty( $a['kopie_von'] ) ) {
+		$src = WPCF7_ContactForm::get_instance( absint( $a['kopie_von'] ) );
+		if ( ! $src ) {
+			return new WP_Error( 'n4s_bad', 'kopie_von: form not found.' );
+		}
+		$f = $src->copy();
+		$f->set_title( $title );
+	} else {
+		$f = WPCF7_ContactForm::get_template( array( 'title' => $title ) );
+	}
+	$snap = n4s_mcp_cf7_snapshot( $f );
+	list( $props, $err ) = n4s_mcp_cf7_apply( $snap['props'], $a );
+	if ( '' !== $err ) {
+		return new WP_Error( 'n4s_bad', $err );
+	}
+	if ( empty( n4s_mcp_opt()['cf7_mail'] ) ) { // ohne Freigabe: Empfänger ist die Administrator-Adresse, nie die einer Vorlage
+		$props['mail']['recipient'] = '[_site_admin_email]';
+		if ( ! empty( $props['mail_2']['recipient'] ) ) {
+			$props['mail_2']['recipient'] = '[your-email]';
+		}
+	}
+	$f->set_properties( $props );
+	$f->save();
+	$id = (int) $f->id();
+	if ( ! $id ) {
+		return new WP_Error( 'n4s_bad', 'The form could not be saved.' );
+	}
+	$f = WPCF7_ContactForm::get_instance( $id );
+	n4s_apps_activity( n4s_t( 'KI: Formular angelegt: ', 'AI: form created: ' ) . $f->title() . ' (ID ' . $id . ')', 'KI' );
+	return array( 'changed' => true, 'formular' => n4s_mcp_cf7_view( $f, true ) );
+}
 
 /* ------------------------------------------------------------ Medien */
 
@@ -768,6 +976,9 @@ if ( is_admin() ) {
 				}
 			}
 			n4s_apps_ui_toggle( 'groups[' . $g . ']', ! empty( $o['groups'][ $g ] ), $label, implode( ', ', $tools ), ! $main_on );
+			if ( 'cf7' === $g ) {
+				n4s_apps_ui_toggle( 'cf7_mail', ! empty( $o['cf7_mail'] ), n4s_t( '– Empfänger und Absender von Formular-Mails ändern', '– Change recipient and sender of form mails' ), n4s_t( 'Standard: aus. Ohne diesen Schalter darf die KI nur Felder, Texte und Meldungen ändern, nicht wohin die Mails gehen.', 'Default: off. Without this switch the AI may only change fields, texts and messages, not where the mails go.' ) . ( class_exists( 'WPCF7_ContactForm' ) ? '' : ' ' . n4s_t( 'Contact Form 7 ist nicht aktiv.', 'Contact Form 7 is not active.' ) ), ! $main_on );
+			}
 		}
 		echo '</div></div>';
 		echo '<script>(function(){var m=document.querySelector(\'.n4s-ki-main input[name="on"]\'),b=document.getElementById("n4s-ki-opts");if(!m||!b)return;m.addEventListener("change",function(){b.classList.toggle("is-off",!m.checked);[].forEach.call(b.querySelectorAll("input"),function(i){i.disabled=!m.checked})})})();</script>';
@@ -988,7 +1199,8 @@ if ( is_admin() ) {
 			if ( empty( $_POST['on'] ) && empty( $posted ) ) { // Hauptschalter aus: die (gesperrten) Gruppen bleiben, wie sie sind.
 				$groups = n4s_mcp_opt()['groups'];
 			}
-			update_option( 'n4s_mcp', array( 'on' => empty( $_POST['on'] ) ? 0 : 1, 'groups' => $groups ), false ); // phpcs:ignore WordPress.Security.NonceVerification -- siehe n4s_apps_verify.
+			$cf7m = empty( $_POST['cf7_mail'] ) ? ( ( empty( $_POST['on'] ) && empty( $posted ) ) ? ( empty( n4s_mcp_opt()['cf7_mail'] ) ? 0 : 1 ) : 0 ) : 1; // phpcs:ignore WordPress.Security.NonceVerification
+			update_option( 'n4s_mcp', array( 'on' => empty( $_POST['on'] ) ? 0 : 1, 'cf7_mail' => $cf7m, 'groups' => $groups ), false ); // phpcs:ignore WordPress.Security.NonceVerification -- siehe n4s_apps_verify.
 			n4s_apps_notice( 'success', n4s_t( 'KI-Einstellungen gespeichert.', 'AI settings saved.' ) );
 			n4s_apps_back( false, 'n4s-ki' );
 		}
