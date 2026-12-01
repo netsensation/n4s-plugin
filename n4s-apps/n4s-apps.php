@@ -2,7 +2,7 @@
 /**
  * Plugin Name: n4s Apps
  * Description: n4s: Rahmen für eigene PHP-Apps und Sicherheit (Anmeldeschutz, Härtung), Funktionen einzeln schaltbar / Framework for custom PHP apps and security (login protection, hardening), features switchable. Shortcode [n4s_app name="..."].
- * Version: 2.53.1
+ * Version: 2.54.0
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: n4s
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'N4S_APPS_VERSION', '2.53.1' );
+define( 'N4S_APPS_VERSION', '2.54.0' );
 define( 'N4S_APPS_FILE', __FILE__ );
 define( 'N4S_APPS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'N4S_APPS_URL', plugin_dir_url( __FILE__ ) );
@@ -158,6 +158,84 @@ function n4s_apps_bar_tabs() {
 	return $t;
 }
 
+/**
+ * Hinweise im n4s-Menü: blau mit „!“ = Plugin-Update verfügbar, rot mit Zahl = App-Updates. Nur aus dem Zwischenspeicher
+ * (WordPress-Update-Daten, letzter Katalogabgleich), es wird nichts abgefragt; die Zahl der App-Updates 2 Minuten gemerkt.
+ */
+function n4s_apps_badges() {
+	static $b = null;
+	if ( null !== $b ) {
+		return $b;
+	}
+	$b = array( 'plugin' => false, 'apps' => 0 );
+	if ( ! is_user_logged_in() ) {
+		return $b;
+	}
+	if ( current_user_can( 'update_plugins' ) ) {
+		$pu          = get_site_transient( 'update_plugins' );
+		$b['plugin'] = (bool) ( $pu && isset( $pu->response[ plugin_basename( N4S_APPS_FILE ) ] ) );
+	}
+	if ( n4s_feature_on( 'apps' ) && current_user_can( 'edit_pages' ) ) {
+		$n = get_transient( 'n4s_apps_badge' );
+		if ( false === $n ) {
+			$n = ( function_exists( 'n4s_apps_update_sources' ) && n4s_apps_update_sources() ) ? count( (array) n4s_apps_pending_updates( false, true ) ) : 0;
+			set_transient( 'n4s_apps_badge', $n, 2 * MINUTE_IN_SECONDS );
+		}
+		$b['apps'] = (int) $n;
+	}
+	return $b;
+}
+
+/** HTML der Hinweise: $which = plugin, apps oder beide. */
+function n4s_apps_badge_html( $which = 'both' ) {
+	$b   = n4s_apps_badges();
+	$out = '';
+	if ( $b['plugin'] && in_array( $which, array( 'plugin', 'both' ), true ) ) {
+		$out .= ' <span class="n4s-badge n4s-badge-blue" title="' . esc_attr( n4s_t( 'Plugin-Update verfügbar', 'Plugin update available' ) ) . '">!</span>';
+	}
+	if ( $b['apps'] > 0 && in_array( $which, array( 'apps', 'both' ), true ) ) {
+		$out .= ' <span class="n4s-badge n4s-badge-red" title="' . esc_attr( sprintf( n4s_t( '%d App-Update(s) verfügbar', '%d app update(s) available' ), $b['apps'] ) ) . '">' . (int) $b['apps'] . '</span>';
+	}
+	return $out;
+}
+
+function n4s_apps_badge_css() {
+	echo '<style id="n4s-badge-css">.n4s-badge{display:inline-block;box-sizing:border-box;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;font-size:11px;font-weight:600;line-height:18px;text-align:center;color:#fff;vertical-align:text-top}.n4s-badge-blue{background:#2271b1}.n4s-badge-red{background:#d63638}#wpadminbar .n4s-badge{line-height:18px;height:18px;margin-top:7px;vertical-align:top}</style>';
+}
+add_action( 'admin_head', 'n4s_apps_badge_css' );
+add_action( 'wp_head', function () {
+	if ( is_admin_bar_showing() ) {
+		n4s_apps_badge_css();
+	}
+} );
+
+/** Hinweise im WordPress-Menü (Eintrag „Plugin“ und Unterpunkte Übersicht und Apps). */
+add_action(
+	'admin_menu',
+	function () {
+		global $menu, $submenu;
+		$b = n4s_apps_badges();
+		if ( ! $b['plugin'] && ! $b['apps'] ) {
+			return;
+		}
+		foreach ( (array) $menu as $k => $m ) {
+			if ( isset( $m[2] ) && 'n4s' === $m[2] ) {
+				$menu[ $k ][0] .= n4s_apps_badge_html( 'both' ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			}
+		}
+		if ( ! empty( $submenu['n4s'] ) ) {
+			foreach ( $submenu['n4s'] as $k => $s ) {
+				if ( 'n4s' === $s[2] ) {
+					$submenu['n4s'][ $k ][0] .= n4s_apps_badge_html( 'plugin' ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+				} elseif ( 'n4s-apps' === $s[2] ) {
+					$submenu['n4s'][ $k ][0] .= n4s_apps_badge_html( 'apps' ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+				}
+			}
+		}
+	},
+	99
+);
+
 /** Admin-Leiste: Untermenü „n4s“ im Dropdown des Seitennamens (Admin-Bereich und Website). */
 add_action(
 	'admin_bar_menu',
@@ -169,7 +247,7 @@ add_action(
 			array(
 				'id'     => 'n4s-menu',
 				'parent' => 'site-name',
-				'title'  => 'n4s',
+				'title'  => 'n4s' . n4s_apps_badge_html( 'both' ),
 				'href'   => admin_url( 'admin.php?page=n4s' ),
 			)
 		);
@@ -181,7 +259,7 @@ add_action(
 				array(
 					'id'     => 'n4s-menu-' . sanitize_key( $k ),
 					'parent' => 'n4s-menu',
-					'title'  => esc_html( $t[1] ),
+					'title'  => esc_html( $t[1] ) . ( 'overview' === $k ? n4s_apps_badge_html( 'plugin' ) : ( 'apps' === $k ? n4s_apps_badge_html( 'apps' ) : '' ) ),
 					'href'   => admin_url( 'admin.php?page=' . $t[0] ),
 				)
 			);

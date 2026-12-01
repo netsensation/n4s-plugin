@@ -714,7 +714,7 @@ function n4s_apps_shell( $tab ) {
 
 	echo '<div class="n4s-layout"><nav class="n4s-side">';
 	foreach ( $tabs as $k => $t ) {
-		echo '<a class="' . ( $k === $tab ? 'act' : '' ) . '" href="' . esc_url( admin_url( 'admin.php?page=' . $t[0] ) ) . '">' . esc_html( $t[1] ) . '</a>';
+		echo '<a class="' . ( $k === $tab ? 'act' : '' ) . '" href="' . esc_url( admin_url( 'admin.php?page=' . $t[0] ) ) . '">' . esc_html( $t[1] ) . ( 'overview' === $k ? n4s_apps_badge_html( 'plugin' ) : ( 'apps' === $k ? n4s_apps_badge_html( 'apps' ) : '' ) ) . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput -- Hinweis-HTML aus festen Teilen.
 	}
 	echo '</nav><main class="n4s-main n4s-t-' . esc_attr( $tab ) . '">';
 
