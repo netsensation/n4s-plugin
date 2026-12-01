@@ -2,7 +2,7 @@
 /**
  * Plugin Name: n4s Apps
  * Description: n4s: Rahmen für eigene PHP-Apps und Sicherheit (Anmeldeschutz, Härtung), Funktionen einzeln schaltbar / Framework for custom PHP apps and security (login protection, hardening), features switchable. Shortcode [n4s_app name="..."].
- * Version: 2.56.0
+ * Version: 2.56.1
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: n4s
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'N4S_APPS_VERSION', '2.56.0' );
+define( 'N4S_APPS_VERSION', '2.56.1' );
 define( 'N4S_APPS_FILE', __FILE__ );
 define( 'N4S_APPS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'N4S_APPS_URL', plugin_dir_url( __FILE__ ) );
@@ -202,12 +202,12 @@ function n4s_apps_badge_html( $which = 'both' ) {
 	if ( $ap && 'plugin' !== $which ) {
 		$parts[] = sprintf( n4s_t( '%d App-Update(s) verfügbar', '%d app update(s) available' ), $ap );
 	}
-	return ' <span class="n4s-badge" title="' . esc_attr( implode( ', ', $parts ) ) . '">' . $n . '</span>';
+	return ' <span class="n4s-menubadge" title="' . esc_attr( implode( ', ', $parts ) ) . '">' . $n . '</span>';
 }
 
 function n4s_apps_badge_css() {
-	echo '<style id="n4s-badge-css">.n4s-badge{display:inline-block!important;box-sizing:border-box!important;min-width:16px!important;height:16px!important;padding:0 4px!important;margin:-2px 0 0 6px!important;border-radius:8px!important;background:#d63638!important;color:#fff!important;font-size:10px!important;font-weight:600!important;line-height:16px!important;text-align:center!important;vertical-align:middle!important;opacity:.92}'
-		. '#wpadminbar .n4s-badge,#adminmenu .n4s-badge{height:16px!important;line-height:16px!important}</style>';
+	echo '<style id="n4s-menubadge-css">.n4s-menubadge{display:inline-block!important;box-sizing:border-box!important;min-width:16px!important;height:16px!important;padding:0 4px!important;margin:-2px 0 0 6px!important;border-radius:8px!important;background:#d63638!important;color:#fff!important;font-size:10px!important;font-weight:600!important;line-height:16px!important;text-align:center!important;vertical-align:middle!important;opacity:.92}'
+		. '#wpadminbar .n4s-menubadge,#adminmenu .n4s-menubadge{height:16px!important;line-height:16px!important}</style>';
 }
 add_action( 'admin_head', 'n4s_apps_badge_css' );
 add_action( 'wp_head', function () {
