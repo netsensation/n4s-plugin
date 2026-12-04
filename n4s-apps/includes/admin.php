@@ -310,30 +310,66 @@ add_action(
 	}
 );
 
-/** Löschen-Formular für Apps mit eigenen Daten: Häkchen „Einstellungen und Daten ebenfalls entfernen“ (Standard aus), Rückfrage je nach Wahl. */
-function n4s_apps_delete_form_with_data( $key, $name ) {
-	n4s_apps_form_head( 'n4s_app_delete', false, 'display:inline-block;text-align:left' );
-	echo '<input type="hidden" name="key" value="' . esc_attr( $key ) . '">';
-	$c1 = n4s_t( 'App ' . $name . ' wirklich löschen? Einstellungen und Daten der App bleiben erhalten.', 'Really delete app ' . $name . '? The settings and data of the app are kept.' );
-	$c2 = n4s_t( 'ACHTUNG: App ' . $name . ' löschen UND alle ihre Einstellungen und Daten (Kataloge, eigene Einträge, Design, Preise) unwiderruflich entfernen?', 'WARNING: delete app ' . $name . ' AND irreversibly remove all its settings and data (catalogs, own entries, design, prices)?' );
-	echo '<button type="submit" class="button button-link-delete" onclick="var c=this.form.querySelector(\'[name=n4s_data]\');return confirm(c&&c.checked?\'' . esc_js( $c2 ) . '\':\'' . esc_js( $c1 ) . '\')">' . esc_html( n4s_t( 'Löschen', 'Delete' ) ) . '</button>';
-	echo '<br><label style="font-size:12px;white-space:nowrap"><input type="checkbox" name="n4s_data" value="1"> ' . esc_html( n4s_t( 'Einstellungen und Daten ebenfalls entfernen', 'Also remove settings and data' ) ) . '</label></form>';
+/** Optionspräfixe, unter denen eine App ihre Daten ablegt: Dateikopf „Data Prefix:“, sonst n4s_<slug>_ (ohne Präfixe des Plugins selbst). */
+function n4s_apps_data_prefixes( $meta ) {
+	if ( ! empty( $meta['data_prefix'] ) ) {
+		return array( $meta['data_prefix'] );
+	}
+	$reserved = array( 'apps', 'app', 'backup', 'bk', 'cf7', 'features', 'lla', 'maint', 'mcp', 'snippets', 'snippet', 'theme', 'sec', 'login', 'catalog', 'adm' );
+	$out      = array();
+	foreach ( (array) $meta['slugs'] as $slug ) {
+		$n = preg_replace( '/^n4s_/', '', str_replace( '-', '_', strtolower( $slug ) ) );
+		$p = 'n4s_' . $n . '_';
+		if ( preg_match( '/^n4s_[a-z0-9]+(_[a-z0-9]+)*_$/', $p ) && strlen( $p ) >= 8 && ! in_array( explode( '_', $n )[0], $reserved, true ) ) {
+			$out[] = $p;
+		}
+	}
+	return array_values( array_unique( $out ) );
 }
 
-/** Entfernt die Optionen mit dem Präfix einer App („Data Prefix:“), samt zugehöriger Transients. Gibt die Anzahl zurück. */
-function n4s_apps_remove_data( $prefix ) {
+/** Namen der Optionen (und Transients) mit diesen Präfixen. */
+function n4s_apps_data_options( $prefixes ) {
 	global $wpdb;
-	if ( ! preg_match( '/^n4s_[a-z0-9]+_$/', $prefix ) || strlen( $prefix ) < 6 ) {
-		return 0;
+	$names = array();
+	foreach ( (array) $prefixes as $prefix ) {
+		if ( ! preg_match( '/^n4s_[a-z0-9_]+_$/', $prefix ) || strlen( $prefix ) < 8 ) {
+			continue;
+		}
+		foreach ( array( '', '_transient_', '_transient_timeout_' ) as $pre ) {
+			$rows  = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( $pre . $prefix ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$names = array_merge( $names, (array) $rows );
+		}
 	}
-	$like = $wpdb->esc_like( $prefix ) . '%';
-	$tr   = $wpdb->esc_like( '_transient_' . $prefix ) . '%';
-	$trt  = $wpdb->esc_like( '_transient_timeout_' . $prefix ) . '%';
-	$names = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s", $like, $tr, $trt ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-	foreach ( (array) $names as $o ) {
-		delete_option( $o );
+	return array_values( array_unique( $names ) );
+}
+
+/** Löschen-Schaltfläche mit Abfrage (Dialog): nur die App löschen (Daten bleiben) oder App und alle Daten. */
+function n4s_apps_delete_dialog( $key, $name, $meta ) {
+	static $n = 0;
+	++$n;
+	$id    = 'n4s-del-' . $n;
+	$names = n4s_apps_data_options( n4s_apps_data_prefixes( $meta ) );
+	if ( function_exists( 'n4s_apps_ui_dialog_script' ) ) {
+		n4s_apps_ui_dialog_script();
 	}
-	return count( (array) $names );
+	echo '<button type="button" class="button button-link-delete" data-n4s-dlg="' . esc_attr( $id ) . '" aria-haspopup="dialog">' . esc_html( n4s_t( 'Löschen', 'Delete' ) ) . '</button>';
+	echo '<dialog id="' . esc_attr( $id ) . '" style="border:1px solid #c3c4c7;border-radius:12px;padding:20px;max-width:480px;width:calc(100% - 32px);text-align:left;box-shadow:0 10px 40px rgba(0,0,0,.25)">';
+	echo '<h3 style="margin:0 0 8px">' . esc_html( n4s_t( 'App löschen: ', 'Delete app: ' ) . $name ) . '</h3>';
+	if ( $names ) {
+		$shown = array_slice( $names, 0, 6 );
+		echo '<p style="margin:0 0 8px">' . esc_html( sprintf( n4s_t( 'Die App hat %d Einstellungen/Daten in der Datenbank (z. B. Kataloge, eigene Einträge, Design). Was soll gelöscht werden?', 'The app has %d settings/data entries in the database (e.g. catalogs, own entries, design). What should be deleted?' ), count( $names ) ) ) . '</p>';
+		echo '<p class="description" style="margin:0 0 12px;word-break:break-all"><code>' . implode( '</code> <code>', array_map( 'esc_html', $shown ) ) . '</code>' . ( count( $names ) > 6 ? ' …' : '' ) . '</p>';
+	} else {
+		echo '<p style="margin:0 0 12px">' . esc_html( n4s_t( 'Die App wird gelöscht. Es wurden keine Einstellungen oder Daten der App in der Datenbank gefunden.', 'The app will be deleted. No settings or data of the app were found in the database.' ) ) . '</p>';
+	}
+	n4s_apps_form_head( 'n4s_app_delete', false, 'display:block' );
+	echo '<input type="hidden" name="key" value="' . esc_attr( $key ) . '"><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">';
+	echo '<button type="button" class="button" data-n4s-dlg-close>' . esc_html( n4s_t( 'Abbrechen', 'Cancel' ) ) . '</button>';
+	echo '<button type="submit" class="button" name="n4s_data" value="0">' . esc_html( $names ? n4s_t( 'Nur App löschen (Daten behalten)', 'Delete app only (keep data)' ) : n4s_t( 'App löschen', 'Delete app' ) ) . '</button>';
+	if ( $names ) {
+		echo '<button type="submit" class="button button-primary" style="background:#b32d2e;border-color:#b32d2e" name="n4s_data" value="1">' . esc_html( n4s_t( 'App und alle Daten löschen', 'Delete app and all data' ) ) . '</button>';
+	}
+	echo '</div></form></dialog>';
 }
 
 /** App löschen. Nur möglich, wenn sie zuvor deaktiviert wurde. */
@@ -356,14 +392,19 @@ add_action(
 			n4s_apps_notice( 'error', n4s_t( 'App-Datei nicht gefunden.', 'App file not found.' ) );
 			n4s_apps_back();
 		}
-		$prefix = ! empty( $_POST['n4s_data'] ) ? n4s_apps_meta( (string) file_get_contents( $path ) )['data_prefix'] : ''; // phpcs:ignore WordPress.Security.NonceVerification -- siehe n4s_apps_verify.
+		$data = array();
+		if ( ! empty( $_POST['n4s_data'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- siehe n4s_apps_verify.
+			$data = n4s_apps_data_options( n4s_apps_data_prefixes( n4s_apps_meta( (string) file_get_contents( $path ) ) ) );
+		}
 		unlink( $path );
 		if ( file_exists( $path . '.bak' ) ) {
 			unlink( $path . '.bak' );
 		}
-		if ( $prefix ) {
-			$cnt = n4s_apps_remove_data( $prefix );
-			n4s_apps_notice( 'success', n4s_t( 'App gelöscht: ', 'App deleted: ' ) . $file . ' – ' . sprintf( n4s_t( '%d Einstellungen/Daten entfernt.', '%d settings/data entries removed.' ), $cnt ) );
+		if ( ! empty( $_POST['n4s_data'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- siehe n4s_apps_verify.
+			foreach ( $data as $o ) {
+				delete_option( $o );
+			}
+			n4s_apps_notice( 'success', n4s_t( 'App gelöscht: ', 'App deleted: ' ) . $file . ' – ' . sprintf( n4s_t( '%d Einstellungen/Daten entfernt.', '%d settings/data entries removed.' ), count( $data ) ) );
 			if ( 'user' === $src ) {
 				update_option( 'n4s_apps_disabled', array_values( array_diff( $list, array( $key ) ) ) );
 			}
@@ -1215,11 +1256,7 @@ function n4s_apps_tab_apps() {
 		echo '</td><td>';
 		if ( $off ) { // Löschen gibt es nur bei deaktivierter App und steht dann anstelle des Auto-Updates
 			if ( $can ) {
-				if ( ! empty( $meta['data_prefix'] ) ) { // App mit eigenen Einstellungen/Daten: Wahl „auch Daten entfernen“ (Standard: behalten)
-					n4s_apps_delete_form_with_data( $key, $name );
-				} else {
-					n4s_apps_post_form( 'n4s_app_delete', array( 'key' => $key ), n4s_t( 'Löschen', 'Delete' ), 'button button-link-delete', n4s_t( 'App ' . $name . ' wirklich löschen?', 'Really delete app ' . $name . '?' ) );
-				}
+				n4s_apps_delete_dialog( $key, $name, $meta );
 			} else {
 				echo '–';
 			}
