@@ -310,6 +310,32 @@ add_action(
 	}
 );
 
+/** Löschen-Formular für Apps mit eigenen Daten: Häkchen „Einstellungen und Daten ebenfalls entfernen“ (Standard aus), Rückfrage je nach Wahl. */
+function n4s_apps_delete_form_with_data( $key, $name ) {
+	n4s_apps_form_head( 'n4s_app_delete', false, 'display:inline-block;text-align:left' );
+	echo '<input type="hidden" name="key" value="' . esc_attr( $key ) . '">';
+	$c1 = n4s_t( 'App ' . $name . ' wirklich löschen? Einstellungen und Daten der App bleiben erhalten.', 'Really delete app ' . $name . '? The settings and data of the app are kept.' );
+	$c2 = n4s_t( 'ACHTUNG: App ' . $name . ' löschen UND alle ihre Einstellungen und Daten (Kataloge, eigene Einträge, Design, Preise) unwiderruflich entfernen?', 'WARNING: delete app ' . $name . ' AND irreversibly remove all its settings and data (catalogs, own entries, design, prices)?' );
+	echo '<button type="submit" class="button button-link-delete" onclick="var c=this.form.querySelector(\'[name=n4s_data]\');return confirm(c&&c.checked?\'' . esc_js( $c2 ) . '\':\'' . esc_js( $c1 ) . '\')">' . esc_html( n4s_t( 'Löschen', 'Delete' ) ) . '</button>';
+	echo '<br><label style="font-size:12px;white-space:nowrap"><input type="checkbox" name="n4s_data" value="1"> ' . esc_html( n4s_t( 'Einstellungen und Daten ebenfalls entfernen', 'Also remove settings and data' ) ) . '</label></form>';
+}
+
+/** Entfernt die Optionen mit dem Präfix einer App („Data Prefix:“), samt zugehöriger Transients. Gibt die Anzahl zurück. */
+function n4s_apps_remove_data( $prefix ) {
+	global $wpdb;
+	if ( ! preg_match( '/^n4s_[a-z0-9]+_$/', $prefix ) || strlen( $prefix ) < 6 ) {
+		return 0;
+	}
+	$like = $wpdb->esc_like( $prefix ) . '%';
+	$tr   = $wpdb->esc_like( '_transient_' . $prefix ) . '%';
+	$trt  = $wpdb->esc_like( '_transient_timeout_' . $prefix ) . '%';
+	$names = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s", $like, $tr, $trt ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	foreach ( (array) $names as $o ) {
+		delete_option( $o );
+	}
+	return count( (array) $names );
+}
+
 /** App löschen. Nur möglich, wenn sie zuvor deaktiviert wurde. */
 add_action(
 	'admin_post_n4s_app_delete',
@@ -330,9 +356,18 @@ add_action(
 			n4s_apps_notice( 'error', n4s_t( 'App-Datei nicht gefunden.', 'App file not found.' ) );
 			n4s_apps_back();
 		}
+		$prefix = ! empty( $_POST['n4s_data'] ) ? n4s_apps_meta( (string) file_get_contents( $path ) )['data_prefix'] : ''; // phpcs:ignore WordPress.Security.NonceVerification -- siehe n4s_apps_verify.
 		unlink( $path );
 		if ( file_exists( $path . '.bak' ) ) {
 			unlink( $path . '.bak' );
+		}
+		if ( $prefix ) {
+			$cnt = n4s_apps_remove_data( $prefix );
+			n4s_apps_notice( 'success', n4s_t( 'App gelöscht: ', 'App deleted: ' ) . $file . ' – ' . sprintf( n4s_t( '%d Einstellungen/Daten entfernt.', '%d settings/data entries removed.' ), $cnt ) );
+			if ( 'user' === $src ) {
+				update_option( 'n4s_apps_disabled', array_values( array_diff( $list, array( $key ) ) ) );
+			}
+			n4s_apps_back();
 		}
 		if ( 'user' === $src ) {
 			update_option( 'n4s_apps_disabled', array_values( array_diff( $list, array( $key ) ) ) );
@@ -1180,7 +1215,11 @@ function n4s_apps_tab_apps() {
 		echo '</td><td>';
 		if ( $off ) { // Löschen gibt es nur bei deaktivierter App und steht dann anstelle des Auto-Updates
 			if ( $can ) {
-				n4s_apps_post_form( 'n4s_app_delete', array( 'key' => $key ), n4s_t( 'Löschen', 'Delete' ), 'button button-link-delete', n4s_t( 'App ' . $name . ' wirklich löschen?', 'Really delete app ' . $name . '?' ) );
+				if ( ! empty( $meta['data_prefix'] ) ) { // App mit eigenen Einstellungen/Daten: Wahl „auch Daten entfernen“ (Standard: behalten)
+					n4s_apps_delete_form_with_data( $key, $name );
+				} else {
+					n4s_apps_post_form( 'n4s_app_delete', array( 'key' => $key ), n4s_t( 'Löschen', 'Delete' ), 'button button-link-delete', n4s_t( 'App ' . $name . ' wirklich löschen?', 'Really delete app ' . $name . '?' ) );
+				}
 			} else {
 				echo '–';
 			}

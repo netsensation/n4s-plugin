@@ -56,7 +56,7 @@ function n4s_apps_validate_code( $code ) {
 /** Liest Slugs, Anzeigename und Version einer App aus dem Quelltext (ohne Ausführung). */
 function n4s_apps_meta( $code ) {
 	$head = substr( $code, 0, 8192 );
-	$out  = array( 'slugs' => array(), 'name' => '', 'version' => '', 'update_uri' => '' );
+	$out  = array( 'slugs' => array(), 'name' => '', 'version' => '', 'update_uri' => '', 'data_prefix' => '' );
 	if ( preg_match( '/^[ \t\/*#@]*App Name:[ \t]*([^\r\n]+)/mi', $head, $m ) ) {
 		$out['name'] = trim( $m[1], " \t*/" );
 	}
@@ -65,6 +65,10 @@ function n4s_apps_meta( $code ) {
 	}
 	if ( preg_match( '/^[ \t\/*#@]*Update URI:[ \t]*([^\r\n]+)/mi', $head, $m ) ) {
 		$out['update_uri'] = trim( $m[1], " \t*/" );
+	}
+	// Dateikopf „Data Prefix:“ – Präfix der Optionen, die die App in der Datenbank anlegt (nur n4s_…_, mindestens 6 Zeichen).
+	if ( preg_match( '/^[ \t\/*#@]*Data Prefix:[ \t]*([a-z0-9_]+)/mi', $head, $m ) && preg_match( '/^n4s_[a-z0-9]+_$/', strtolower( $m[1] ) ) && strlen( $m[1] ) >= 6 ) {
+		$out['data_prefix'] = strtolower( $m[1] );
 	}
 	if ( preg_match_all( '/n4s_register_app\s*\(\s*([\'"])([A-Za-z0-9_-]+)\1/', $code, $m ) ) {
 		$out['slugs'] = array_values( array_unique( array_map( 'sanitize_key', $m[2] ) ) );
