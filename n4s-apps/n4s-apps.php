@@ -2,7 +2,7 @@
 /**
  * Plugin Name: n4s Apps
  * Description: n4s: Rahmen für eigene PHP-Apps und Sicherheit (Anmeldeschutz, Härtung), Funktionen einzeln schaltbar / Framework for custom PHP apps and security (login protection, hardening), features switchable. Shortcode [n4s_app name="..."].
- * Version: 2.59.0
+ * Version: 2.60.0
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: n4s
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'N4S_APPS_VERSION', '2.59.0' );
+define( 'N4S_APPS_VERSION', '2.60.0' );
 define( 'N4S_APPS_FILE', __FILE__ );
 define( 'N4S_APPS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'N4S_APPS_URL', plugin_dir_url( __FILE__ ) );
@@ -227,6 +227,51 @@ add_action(
 	},
 	1
 );
+
+/**
+ * Hinweise live aktualisieren: Wird der Browser-Tab mit WordPress wieder angezeigt (Tab-Wechsel, Fenster im Vordergrund),
+ * prüft n4s Apps sofort auf Plugin- und App-Updates (höchstens einmal je Minute) und setzt die Hinweise ohne Neuladen.
+ */
+add_action(
+	'wp_ajax_n4s_badges',
+	function () {
+		check_ajax_referer( 'n4s_badges', 'n' );
+		if ( ! current_user_can( 'edit_pages' ) ) {
+			wp_send_json_error( null, 403 );
+		}
+		if ( function_exists( 'n4s_apps_refresh_updates' ) ) {
+			n4s_apps_refresh_updates();
+		}
+		wp_send_json_success(
+			array(
+				'both'   => n4s_apps_badge_html( 'both' ),
+				'plugin' => n4s_apps_badge_html( 'plugin' ),
+				'apps'   => n4s_apps_badge_html( 'apps' ),
+			)
+		);
+	}
+);
+
+function n4s_apps_badge_live_script() {
+	if ( ! is_user_logged_in() || ! current_user_can( 'edit_pages' ) ) {
+		return;
+	}
+	$cfg = wp_json_encode( array( 'url' => admin_url( 'admin-ajax.php' ), 'n' => wp_create_nonce( 'n4s_badges' ) ) );
+	echo '<script>(function(c){var last=Date.now(),busy=false;'
+		. 'function put(sel,html){document.querySelectorAll(sel).forEach(function(t){t.querySelectorAll(".n4s-menubadge").forEach(function(b){b.remove();});if(html)t.insertAdjacentHTML("beforeend",html);});}'
+		. 'function run(){if(busy||Date.now()-last<60000)return;busy=true;last=Date.now();'
+		. 'fetch(c.url+"?action=n4s_badges&n="+encodeURIComponent(c.n),{credentials:"same-origin"}).then(function(r){return r.json();}).then(function(j){busy=false;if(!j||!j.success)return;var d=j.data;'
+		. 'put("#toplevel_page_n4s .wp-menu-name",d.both);put("#wp-admin-bar-n4s-menu>.ab-item",d.both);'
+		. 'put(".n4s-side a[href$=\'page=n4s\']",d.plugin);put(".n4s-side a[href$=\'page=n4s-apps\']",d.apps);}).catch(function(){busy=false;});}'
+		. 'document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")run();});window.addEventListener("focus",run);'
+		. '})(' . $cfg . ');</script>'; // phpcs:ignore WordPress.Security.EscapeOutput -- feste Teile, JSON per wp_json_encode.
+}
+add_action( 'admin_footer', 'n4s_apps_badge_live_script' );
+add_action( 'wp_footer', function () {
+	if ( is_admin_bar_showing() ) {
+		n4s_apps_badge_live_script();
+	}
+} );
 
 /** Hinweis im WordPress-Menü: ein Hinweis am Eintrag „Plugin“ (Summe aus Plugin- und App-Updates). */
 add_action(
