@@ -2,7 +2,7 @@
 /**
  * Plugin Name: n4s Apps
  * Description: n4s: Rahmen für eigene PHP-Apps und Sicherheit (Anmeldeschutz, Härtung), Funktionen einzeln schaltbar / Framework for custom PHP apps and security (login protection, hardening), features switchable. Shortcode [n4s_app name="..."].
- * Version: 2.58.0
+ * Version: 2.59.0
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: n4s
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'N4S_APPS_VERSION', '2.58.0' );
+define( 'N4S_APPS_VERSION', '2.59.0' );
 define( 'N4S_APPS_FILE', __FILE__ );
 define( 'N4S_APPS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'N4S_APPS_URL', plugin_dir_url( __FILE__ ) );
@@ -215,6 +215,18 @@ add_action( 'wp_head', function () {
 		n4s_apps_badge_css();
 	}
 } );
+
+/** Beim Aufruf eines n4s-Tabs sofort auf Updates prüfen (höchstens einmal je Minute), damit die Hinweise schon in diesem Aufruf stimmen und nicht erst beim nächsten. */
+add_action(
+	'admin_menu',
+	function () {
+		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- nur Anzeige.
+		if ( 'n4s' === substr( $page, 0, 3 ) && function_exists( 'n4s_apps_refresh_updates' ) && current_user_can( 'edit_pages' ) ) {
+			n4s_apps_refresh_updates();
+		}
+	},
+	1
+);
 
 /** Hinweis im WordPress-Menü: ein Hinweis am Eintrag „Plugin“ (Summe aus Plugin- und App-Updates). */
 add_action(
