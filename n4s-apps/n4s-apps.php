@@ -2,7 +2,7 @@
 /**
  * Plugin Name: n4s Apps
  * Description: n4s: Rahmen für eigene PHP-Apps und Sicherheit (Anmeldeschutz, Härtung), Funktionen einzeln schaltbar / Framework for custom PHP apps and security (login protection, hardening), features switchable. Shortcode [n4s_app name="..."].
- * Version: 2.60.0
+ * Version: 2.60.1
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: n4s
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'N4S_APPS_VERSION', '2.60.0' );
+define( 'N4S_APPS_VERSION', '2.60.1' );
 define( 'N4S_APPS_FILE', __FILE__ );
 define( 'N4S_APPS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'N4S_APPS_URL', plugin_dir_url( __FILE__ ) );
@@ -256,13 +256,14 @@ function n4s_apps_badge_live_script() {
 	if ( ! is_user_logged_in() || ! current_user_can( 'edit_pages' ) ) {
 		return;
 	}
-	$cfg = wp_json_encode( array( 'url' => admin_url( 'admin-ajax.php' ), 'n' => wp_create_nonce( 'n4s_badges' ) ) );
+	$cfg = wp_json_encode( array( 'url' => admin_url( 'admin-ajax.php' ), 'n' => wp_create_nonce( 'n4s_badges' ), 'init' => n4s_apps_badge_html( 'both' ) . '|' . n4s_apps_badge_html( 'plugin' ) . '|' . n4s_apps_badge_html( 'apps' ) ) );
 	echo '<script>(function(c){var last=Date.now(),busy=false;'
 		. 'function put(sel,html){document.querySelectorAll(sel).forEach(function(t){t.querySelectorAll(".n4s-menubadge").forEach(function(b){b.remove();});if(html)t.insertAdjacentHTML("beforeend",html);});}'
 		. 'function run(){if(busy||Date.now()-last<60000)return;busy=true;last=Date.now();'
-		. 'fetch(c.url+"?action=n4s_badges&n="+encodeURIComponent(c.n),{credentials:"same-origin"}).then(function(r){return r.json();}).then(function(j){busy=false;if(!j||!j.success)return;var d=j.data;'
+		. 'fetch(c.url+"?action=n4s_badges&n="+encodeURIComponent(c.n),{credentials:"same-origin"}).then(function(r){return r.json();}).then(function(j){busy=false;if(!j||!j.success)return;var d=j.data,now=d.both+"|"+d.plugin+"|"+d.apps,chg=now!==c.init;c.init=now;'
 		. 'put("#toplevel_page_n4s .wp-menu-name",d.both);put("#wp-admin-bar-n4s-menu>.ab-item",d.both);'
-		. 'put(".n4s-side a[href$=\'page=n4s\']",d.plugin);put(".n4s-side a[href$=\'page=n4s-apps\']",d.apps);}).catch(function(){busy=false;});}'
+		. 'put(".n4s-side a[href$=\'page=n4s\']",d.plugin);put(".n4s-side a[href$=\'page=n4s-apps\']",d.apps);'
+		. 'var ae=document.activeElement;if(chg&&document.querySelector(".n4s-layout")&&!document.querySelector(".n4s-unsaved.on")&&!document.querySelector("dialog[open]")&&!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))location.reload();}).catch(function(){busy=false;});}'
 		. 'document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")run();});window.addEventListener("focus",run);'
 		. '})(' . $cfg . ');</script>'; // phpcs:ignore WordPress.Security.EscapeOutput -- feste Teile, JSON per wp_json_encode.
 }
