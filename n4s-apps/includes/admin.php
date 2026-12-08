@@ -1176,7 +1176,7 @@ function n4s_apps_tab_apps() {
 	}
 	$all_pending = n4s_apps_update_sources() ? n4s_apps_pending_updates( false, true ) : array();
 	if ( $all_pending && $cat ) {
-		echo '<div style="margin:0 0 10px;padding:8px 12px;background:#f0f6fc;border-left:3px solid #2271b1;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><strong>' . esc_html( sprintf( n4s_t( '%d App-Update(s) verfügbar', '%d app update(s) available' ), count( $all_pending ) ) ) . '</strong>';
+		echo '<div style="margin:0 0 10px;padding:8px 12px;background:#f0fbff;border-left:3px solid #00ccff;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><strong>' . esc_html( sprintf( n4s_t( '%d App-Update(s) verfügbar', '%d app update(s) available' ), count( $all_pending ) ) ) . '</strong>';
 		n4s_apps_post_form( 'n4s_app_catalog_update_all', array(), n4s_t( 'Alle aktualisieren', 'Update all' ), 'button button-primary', n4s_t( 'Alle verfügbaren App-Updates jetzt installieren?', 'Install all available app updates now?' ), ! n4s_apps_trusted_keys(), n4s_apps_trusted_keys() ? '' : n4s_t( 'Kein Signaturschlüssel hinterlegt.', 'No signing key configured.' ) );
 		echo '</div>';
 	}
