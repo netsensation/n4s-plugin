@@ -79,7 +79,7 @@ function n4s_apps_ui_failchart( array $s, $fails24 ) {
 	foreach ( $days as $k => $v ) {
 		$bh   = $v ? max( 2, $v / $max * 76 ) : 1.5;
 		$lb   = wp_date( n4s_t( 'd.m.', 'm/d' ), strtotime( $k . ' 12:00:00' ) );
-		$out .= '<rect x="' . esc_attr( round( $i * $bw + 2, 1 ) ) . '" y="' . esc_attr( round( 84 - $bh, 1 ) ) . '" width="' . esc_attr( round( $bw - 4, 1 ) ) . '" height="' . esc_attr( round( $bh, 1 ) ) . '" rx="2" fill="' . ( $v ? '#5b4bdb' : '#e3e6ee' ) . '"><title>' . esc_html( $lb . ': ' . $v ) . '</title></rect>';
+		$out .= '<rect x="' . esc_attr( round( $i * $bw + 2, 1 ) ) . '" y="' . esc_attr( round( 84 - $bh, 1 ) ) . '" width="' . esc_attr( round( $bw - 4, 1 ) ) . '" height="' . esc_attr( round( $bh, 1 ) ) . '" rx="2" fill="' . ( $v ? '#00ccff' : '#e3e6ee' ) . '"><title>' . esc_html( $lb . ': ' . $v ) . '</title></rect>';
 		if ( 0 === $i || 14 === $i || 29 === $i ) {
 			$out .= '<text x="' . esc_attr( round( $i * $bw + $bw / 2, 1 ) ) . '" y="102" font-size="10" text-anchor="' . ( 0 === $i ? 'start' : ( 29 === $i ? 'end' : 'middle' ) ) . '" fill="#6b7385">' . esc_html( $lb ) . '</text>';
 		}
@@ -307,7 +307,7 @@ function n4s_apps_ui_css() {
 .n4s-ui .n4s-layout{display:flex;gap:18px;align-items:flex-start}
 .n4s-ui .n4s-side{flex:0 0 190px;background:#fff;border:1px solid #e3e6ee;border-radius:12px;padding:10px;position:sticky;top:42px}
 .n4s-ui .n4s-side a{display:block;padding:9px 12px;border-radius:8px;color:#3b4357;text-decoration:none;margin-bottom:2px}
-.n4s-ui .n4s-side a:hover{background:#f3f4f8}.n4s-ui .n4s-side a.act{background:#eceaff;color:#4a3bc7;font-weight:600}
+.n4s-ui .n4s-side a:hover{background:#f3f4f8}.n4s-ui .n4s-side a.act{background:#e0f8ff;color:#00708c;font-weight:600}
 .n4s-ui .n4s-main{flex:1;min-width:0;max-width:1240px}
 .n4s-ui .n4s-main>h2:first-child,.n4s-ui .n4s-main>form>h2:first-child{font-size:22px;line-height:1.4;margin:0 0 4px;padding:6px 0 2px;overflow:visible}
 .n4s-ui .n4s-main>.n4s-lead:nth-child(2){line-height:1.5;margin-top:0;overflow:visible;white-space:normal}
@@ -315,14 +315,14 @@ function n4s_apps_ui_css() {
 .n4s-ui .n4s-main h2{font-size:17px;margin:22px 0 8px}.n4s-ui .n4s-main h3{font-size:15px}
 .n4s-ui .n4s-card,.n4s-ui .n4s-main details{background:#fff;border:1px solid #e3e6ee;border-radius:12px;padding:16px 20px;margin-bottom:14px}
 .n4s-ui .n4s-card>h3{margin:0 0 8px}
-.n4s-ui .n4s-main details{padding:12px 18px}.n4s-ui .n4s-main details[open]{border-color:#5b4bdb}.n4s-ui .n4s-main details>summary{cursor:pointer;font-weight:600}
+.n4s-ui .n4s-main details{padding:12px 18px}.n4s-ui .n4s-main details[open]{border-color:#00ccff}.n4s-ui .n4s-main details>summary{cursor:pointer;font-weight:600}
 .n4s-ui .n4s-set{display:flex;align-items:center;gap:14px;padding:11px 0;border-top:1px solid #eef0f5;color:inherit;text-decoration:none}
 .n4s-ui .n4s-card>.n4s-set:first-child,.n4s-ui .n4s-card>h3+.n4s-set{border-top:0}
 .n4s-ui .n4s-set>div:first-child{flex:1;min-width:0}.n4s-ui .n4s-set small{display:block;color:#6b7385;font-size:12px;margin-top:1px}
 .n4s-ui .n4s-set .n4s-ctl{flex:none;display:flex;align-items:center;gap:6px;margin-left:auto}
 .n4s-ui .n4s-set .n4s-extra{margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.n4s-ui .n4s-swform{margin:0;display:inline-flex}.n4s-ui a.n4s-linkblock{display:block;color:inherit;text-decoration:none;border-radius:8px}.n4s-ui a.n4s-linkblock:hover{box-shadow:0 0 0 2px rgba(91,75,219,.25)}.n4s-ui h3 a.n4s-linkblock{display:inline-block;box-shadow:none}.n4s-ui h3 a.n4s-linkblock:hover{color:#4a3bc7;text-decoration:underline}
-.n4s-ui button.n4s-stat{font:inherit;color:inherit;text-align:left;cursor:pointer;display:block}.n4s-ui button.n4s-stat:hover{border-color:#5b4bdb}.n4s-ui .n4s-dlg{border:1px solid #e3e6ee;border-radius:12px;padding:20px;width:min(520px,92vw);color:#1d2433}.n4s-ui .n4s-dlg::backdrop{background:rgba(20,24,40,.45)}.n4s-ui a.n4s-stat{color:inherit;text-decoration:none;display:block}.n4s-ui a.n4s-stat:hover{border-color:#5b4bdb;box-shadow:0 1px 4px rgba(91,75,219,.15)}
+.n4s-ui .n4s-swform{margin:0;display:inline-flex}.n4s-ui a.n4s-linkblock{display:block;color:inherit;text-decoration:none;border-radius:8px}.n4s-ui a.n4s-linkblock:hover{box-shadow:0 0 0 2px rgba(0,204,255,.25)}.n4s-ui h3 a.n4s-linkblock{display:inline-block;box-shadow:none}.n4s-ui h3 a.n4s-linkblock:hover{color:#00708c;text-decoration:underline}
+.n4s-ui button.n4s-stat{font:inherit;color:inherit;text-align:left;cursor:pointer;display:block}.n4s-ui button.n4s-stat:hover{border-color:#00ccff}.n4s-ui .n4s-dlg{border:1px solid #e3e6ee;border-radius:12px;padding:20px;width:min(520px,92vw);color:#1d2433}.n4s-ui .n4s-dlg::backdrop{background:rgba(20,24,40,.45)}.n4s-ui a.n4s-stat{color:inherit;text-decoration:none;display:block}.n4s-ui a.n4s-stat:hover{border-color:#00ccff;box-shadow:0 1px 4px rgba(0,204,255,.15)}
 .n4s-ui .n4s-swtable{border:0!important;background:transparent!important;box-shadow:none!important}
 .n4s-ui .n4s-swtable thead{display:none}
 .n4s-ui .n4s-swtable tbody{display:block;background:#fff;border:1px solid #e3e6ee;border-radius:12px;padding:0 20px}
@@ -338,7 +338,7 @@ function n4s_apps_ui_css() {
 .n4s-ui .n4s-apptbl tbody td{background:#fff!important;border-top:1px solid #e3e6ee;border-bottom:1px solid #e3e6ee;padding:12px;vertical-align:middle}
 .n4s-ui .n4s-apptbl tbody td:first-child{border-left:1px solid #e3e6ee;border-radius:12px 0 0 12px}.n4s-ui .n4s-apptbl tbody td:last-child{border-right:1px solid #e3e6ee;border-radius:0 12px 12px 0}
 .n4s-ui .n4s-apptbl tbody tr.n4s-off td{opacity:.8}
-.n4s-ui .n4s-apptbl .n4s-upd{margin-top:6px;padding:6px 8px;background:#f4f2ff;border-radius:8px}
+.n4s-ui .n4s-apptbl .n4s-upd{margin-top:6px;padding:6px 8px;background:#eefbff;border-radius:8px}
 .n4s-ui .n4s-apptbl details{border:0;padding:0;margin:6px 0 0;background:transparent}
 .n4s-ui a.n4s-linkrow:hover{background:#fafbfd}
 .n4s-ui .n4s-stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
@@ -357,7 +357,7 @@ function n4s_apps_ui_css() {
 .n4s-ui .n4s-main .widefat{border:1px solid #e3e6ee;border-radius:10px;overflow:hidden;box-shadow:none}
 .n4s-ui .n4s-main .widefat thead th{background:#f7f8fb;color:#6b7385;font-weight:500}
 .n4s-ui .n4s-main .button{border-radius:8px;border-color:#cdd2de;color:#3b4357}
-.n4s-ui .n4s-main .button-primary{background:#5b4bdb;border-color:#5b4bdb;color:#fff}.n4s-ui .n4s-main .button-primary:hover{background:#4a3bc7;border-color:#4a3bc7}
+.n4s-ui .n4s-main .button-primary{background:#00ccff;border-color:#00ccff;color:#fff}.n4s-ui .n4s-main .button-primary:hover{background:#00708c;border-color:#00708c}
 .n4s-ui .n4s-main input[type=text],.n4s-ui .n4s-main input[type=number],.n4s-ui .n4s-main input[type=password],.n4s-ui .n4s-main select,.n4s-ui .n4s-main textarea{border-radius:8px;border-color:#cdd2de}
 .n4s-ui .n4s-main .notice{border-radius:8px}
 .n4s-ui .n4s-main .form-table{background:#fff;border:1px solid #e3e6ee;border-radius:12px;padding:6px 18px;margin:8px 0 14px;width:100%;box-sizing:border-box}
@@ -368,8 +368,8 @@ function n4s_apps_ui_css() {
 .n4s-ui .n4s-title{font-size:22px;margin:0 0 2px;padding:0}
 .n4s-ui .n4s-main input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;display:inline-block;vertical-align:middle;width:40px;height:22px;min-width:40px;margin:0 8px 0 0;border:0;border-radius:12px;background:#cdd2de;cursor:pointer;box-shadow:none;transition:background .15s}
 .n4s-ui .n4s-main input[type=checkbox]::before{content:"";position:absolute;float:none;top:3px;left:3px;width:16px;height:16px;margin:0;border-radius:50%;background:#fff;box-shadow:none;transition:left .15s}
-.n4s-ui .n4s-main input[type=checkbox]:checked{background:#5b4bdb}.n4s-ui .n4s-main input[type=checkbox]:checked::before{content:"";left:21px;background:#fff}
-.n4s-ui .n4s-main input[type=checkbox]:focus{outline:2px solid #5b4bdb;outline-offset:2px;box-shadow:none}
+.n4s-ui .n4s-main input[type=checkbox]:checked{background:#00ccff}.n4s-ui .n4s-main input[type=checkbox]:checked::before{content:"";left:21px;background:#fff}
+.n4s-ui .n4s-main input[type=checkbox]:focus{outline:2px solid #00ccff;outline-offset:2px;box-shadow:none}
 .n4s-ui .n4s-main input[type=checkbox]:disabled{opacity:.55;cursor:default}
 .n4s-ui .n4s-sw{display:inline-flex;flex:none}.n4s-ui .n4s-sw input{margin:0!important}
 .n4s-ui .n4s-main div[style*="max-width"],.n4s-ui .n4s-main table[style*="max-width"],.n4s-ui .n4s-main form[style*="max-width"]{max-width:none!important}
