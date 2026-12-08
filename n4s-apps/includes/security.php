@@ -793,7 +793,7 @@ function n4s_sec_summary( $s, $compact = false ) {
 	foreach ( $days as $k => $v ) {
 		$bh = $v ? max( 2, $v / $max * $ch ) : 0;
 		$lb = n4s_sec_de() ? substr( $k, 8, 2 ) . '.' . substr( $k, 5, 2 ) . '.' : substr( $k, 5, 2 ) . '/' . substr( $k, 8, 2 );
-		echo '<rect x="' . esc_attr( round( $i * $bw + 2, 1 ) ) . '" y="' . esc_attr( round( 112 - $bh, 1 ) ) . '" width="' . esc_attr( round( $bw - 4, 1 ) ) . '" height="' . esc_attr( round( $bh, 1 ) ) . '" fill="#2271b1"><title>' . esc_html( $lb . ': ' . $v ) . '</title></rect>';
+		echo '<rect x="' . esc_attr( round( $i * $bw + 2, 1 ) ) . '" y="' . esc_attr( round( 112 - $bh, 1 ) ) . '" width="' . esc_attr( round( $bw - 4, 1 ) ) . '" height="' . esc_attr( round( $bh, 1 ) ) . '" fill="#00ccff"><title>' . esc_html( $lb . ': ' . $v ) . '</title></rect>';
 		if ( 0 === $i || 14 === $i || 29 === $i ) {
 			echo '<text x="' . esc_attr( round( $i * $bw + $bw / 2, 1 ) ) . '" y="128" font-size="10" text-anchor="' . ( 0 === $i ? 'start' : ( 29 === $i ? 'end' : 'middle' ) ) . '" fill="#646970">' . esc_html( $lb ) . '</text>';
 		}
