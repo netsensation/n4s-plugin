@@ -357,13 +357,13 @@ function n4s_apps_ui_css() {
 .n4s-ui .n4s-main .widefat{border:1px solid #e3e6ee;border-radius:10px;overflow:hidden;box-shadow:none}
 .n4s-ui .n4s-main .widefat thead th{background:#f7f8fb;color:#6b7385;font-weight:500}
 .n4s-ui .n4s-main .button{border-radius:8px;border-color:#cdd2de;color:#3b4357}
-.n4s-ui .n4s-main .button-primary{background:#00ccff;border-color:#00ccff;color:#fff}.n4s-ui .n4s-main .button-primary:hover{background:#00708c;border-color:#00708c}
+.n4s-ui .n4s-main .button-primary{background:#00ccff;border-color:#00ccff;color:#0c0e10;font-weight:600}.n4s-ui .n4s-main .button-primary:hover{background:#00708c;border-color:#00708c}.n4s-ui .n4s-main .button-primary:focus{background:#00b8e6;border-color:#00708c;color:#0c0e10;box-shadow:0 0 0 2px #fff,0 0 0 4px #00708c}.n4s-ui .n4s-main .button-primary:hover{color:#fff}.n4s-ui .n4s-main .button-primary[disabled],.n4s-ui .n4s-main .button-primary:disabled{background:#a6ebff!important;border-color:#a6ebff!important;color:#4a5568!important}
 .n4s-ui .n4s-main input[type=text],.n4s-ui .n4s-main input[type=number],.n4s-ui .n4s-main input[type=password],.n4s-ui .n4s-main select,.n4s-ui .n4s-main textarea{border-radius:8px;border-color:#cdd2de}
 .n4s-ui .n4s-main .notice{border-radius:8px}
 .n4s-ui .n4s-main .form-table{background:#fff;border:1px solid #e3e6ee;border-radius:12px;padding:6px 18px;margin:8px 0 14px;width:100%;box-sizing:border-box}
 .n4s-ui .n4s-main .form-table th{padding:14px 10px 14px 0}.n4s-ui .n4s-main .form-table td{padding:10px 0}
 .n4s-ui .n4s-main .form-table tr+tr th,.n4s-ui .n4s-main .form-table tr+tr td{border-top:1px solid #eef0f5}
-.n4s-ui .n4s-main{overflow-x:auto;padding-bottom:2px}
+.n4s-ui .n4s-main{overflow-x:auto;padding:2px 6px 2px 6px;margin-left:-6px}.n4s-ui .n4s-main form>p:has(>.button-primary),.n4s-ui .n4s-main form>p.submit{padding:6px 0 6px 20px;margin:12px 0}
 .n4s-ui .n4s-t-admin .n4s-cols{grid-template-columns:1em minmax(100px,1.2fr) minmax(90px,1fr) 70px minmax(80px,.8fr) 80px minmax(90px,1fr) minmax(190px,auto)!important}
 .n4s-ui .n4s-title{font-size:22px;margin:0 0 2px;padding:0}
 .n4s-ui .n4s-main input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;display:inline-block;vertical-align:middle;width:40px;height:22px;min-width:40px;margin:0 8px 0 0;border:0;border-radius:12px;background:#cdd2de;cursor:pointer;box-shadow:none;transition:background .15s}
