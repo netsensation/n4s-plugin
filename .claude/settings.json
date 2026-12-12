@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(agent-desktop:*)",
+      "Bash(brew install agent-desktop)",
+      "Bash(npx skills add:*)",
+      "Bash(php -l:*)",
+      "Bash(zip:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)"
+    ]
+  }
+}
